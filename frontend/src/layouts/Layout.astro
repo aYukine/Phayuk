@@ -2,6 +2,7 @@
 import '../styles/global.css';
 import Nav from '../components/Nav.astro';
 import Footer from '../components/Footer.astro';
+import BackgroundScene from '../components/BackgroundScene.astro';
 import { site, stillFor, plain } from '../lib/content';
 
 interface Props {
@@ -77,6 +78,14 @@ const ld = [person, ...(website ? [website] : []), ...(jsonLd ? (Array.isArray(j
   </head>
   <body class="flex min-h-screen flex-col">
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-xl focus:bg-brand focus:px-4 focus:py-2 focus:text-brand-ink">Skip to content</a>
+    <!-- hand-drawn edge: used by the ink outlines on cards, buttons and pills (global.css) -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+      <filter id="wobble" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="4" />
+        <feDisplacementMap in="SourceGraphic" scale="3.2" />
+      </filter>
+    </svg>
+    <BackgroundScene />
     <Nav />
     <main id="main" class="flex-1">
       <slot />

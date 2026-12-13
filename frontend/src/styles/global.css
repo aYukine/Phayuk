@@ -166,22 +166,19 @@
 @layer base {
   html {
     @apply scroll-smooth scroll-pt-24 antialiased;
-    background: var(--bg);
-    color: var(--text);
-    overflow-x: clip;
-    color-scheme: light;
-  }
-  html[data-mode='dark'] {
-    color-scheme: dark;
-  }
-  body {
-    /* soft colour glows instead of a pattern */
+    /* soft colour glows instead of a pattern (on html, so the background scene can sit above it) */
     background:
       radial-gradient(55rem 38rem at 8% -8%, var(--glow-1), transparent 62%),
       radial-gradient(45rem 32rem at 100% 4%, var(--glow-2), transparent 60%),
       radial-gradient(50rem 40rem at 50% 110%, var(--glow-3), transparent 60%),
       var(--bg);
     background-attachment: fixed;
+    color: var(--text);
+    overflow-x: clip;
+    color-scheme: light;
+  }
+  html[data-mode='dark'] {
+    color-scheme: dark;
   }
   ::selection {
     background: var(--brand);
@@ -243,29 +240,51 @@
 }
 @utility btn-raised {
   @apply btn bg-brand text-brand-ink;
-  box-shadow: 0 4px 0 var(--brand-strong);
+  --lift: 4px;
+  box-shadow: 0 var(--lift) 0 var(--brand-strong);
   &:active {
-    box-shadow: 0 1px 0 var(--brand-strong);
+    --lift: 1px;
   }
 }
 @utility btn-raised-light {
   @apply btn border border-line bg-surface text-ink;
-  box-shadow: 0 4px 0 var(--line-strong);
+  --lift: 4px;
+  box-shadow: 0 var(--lift) 0 var(--line-strong);
   &:active {
-    box-shadow: 0 1px 0 var(--line-strong);
+    --lift: 1px;
   }
 }
 @utility btn-raised-amber {
   @apply btn text-white;
   background: var(--amber);
-  box-shadow: 0 4px 0 var(--amber-strong);
+  --lift: 4px;
+  box-shadow: 0 var(--lift) 0 var(--amber-strong);
   &:active {
-    box-shadow: 0 1px 0 var(--amber-strong);
+    --lift: 1px;
   }
 }
 @utility icon-btn {
   @apply inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink transition-colors hover:bg-brand-soft;
 }
+
+/* inked items: fill stops inside a 2px transparent border, ink line covers it (unlayered: beats the 1px border utility) */
+.card, .card-link, .btn-raised, .btn-raised-light, .btn-raised-amber, .icon-btn, .stat-btn, .tile,
+.pill-brand, .pill-teal, .pill-amber, .pill-neutral {
+  border-width: 2px;
+  border-style: solid;
+  border-color: transparent;
+  background-clip: padding-box;
+}
+
+/* raised items: the gap under the face takes the raised-edge colour, so face and edge join cleanly */
+.btn-raised { border-bottom-color: var(--brand-strong); }
+.btn-raised-light { border-bottom-color: var(--line-strong); }
+.btn-raised-amber { border-bottom-color: var(--amber-strong); }
+.stat-btn { border-bottom-color: color-mix(in oklab, var(--tone) 45%, transparent); }
+
+/* outlined boxes must not clip their own ink line */
+.card.overflow-hidden, .card-link.overflow-hidden { overflow: visible; }
+.art-clip { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
 
 /* Key terms (**like this** in content): bold blue with a soft highlighter band */
 .key {
@@ -285,18 +304,17 @@
 .stat-btn {
   position: relative;
   display: block;
-  overflow: hidden;
   min-height: 7.5rem;
   border-radius: 1.5rem;
   padding: 1rem 0.9rem;
   background: var(--tone-soft);
   color: var(--tone-ink);
-  border: 1px solid color-mix(in oklab, var(--tone) 22%, transparent);
-  box-shadow: 0 4px 0 color-mix(in oklab, var(--tone) 45%, transparent);
-  transition: transform 0.1s, box-shadow 0.1s;
+  --lift: 4px;
+  box-shadow: 0 var(--lift) 0 color-mix(in oklab, var(--tone) 45%, transparent);
+  transition: transform 0.1s;
 }
-.stat-btn:hover { box-shadow: 0 6px 0 color-mix(in oklab, var(--tone) 55%, transparent); transform: translateY(-2px); }
-.stat-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 color-mix(in oklab, var(--tone) 45%, transparent); }
+.stat-btn:hover { --lift: 6px; transform: translateY(-2px); }
+.stat-btn:active { --lift: 1px; transform: translateY(3px); }
 .stat-art {
   position: absolute;
   right: -0.9rem;
@@ -328,6 +346,34 @@
 @media (prefers-reduced-motion: reduce) {
   .stat-btn, .stat-art { transition: none; }
 }
+
+/*
+  Hand-drawn ink edges, like the dino drawing: a black outline on its own layer (::after) gets a
+  slight wobble, so the item's text and photos stay crisp. Light mode: near-black. Dark: pure black.
+*/
+@layer components {
+  :root { --ink: #151515; --ink-w: 3px; }
+  [data-mode='dark'] { --ink: #000; }
+  /* The fill stops just inside a transparent border; the ink line sits on the outer edge over it,
+     and on raised items it also wraps the raised bottom (--lift). */
+  :where(.card, .card-link, .btn-raised, .btn-raised-light, .btn-raised-amber, .icon-btn, .stat-btn, .tile,
+    .pill-brand, .pill-teal, .pill-amber, .pill-neutral) { position: relative; }
+  .card::after, .card-link::after, .btn-raised::after, .btn-raised-light::after, .btn-raised-amber::after,
+  .icon-btn::after, .stat-btn::after, .tile::after,
+  .pill-brand::after, .pill-teal::after, .pill-amber::after, .pill-neutral::after {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    bottom: calc(-2px - var(--lift, 0px));
+    border: var(--ink-w) solid var(--ink);
+    border-radius: inherit;
+    pointer-events: none;
+    filter: url(#wobble);
+    z-index: 2;
+  }
+  .pill-brand::after, .pill-teal::after, .pill-amber::after, .pill-neutral::after { --ink-w: 2px; }
+}
+
 
 .reveal {
   animation: reveal 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;

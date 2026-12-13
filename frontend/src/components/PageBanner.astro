@@ -17,7 +17,7 @@ const tone = Astro.props.tone ?? (icon === 'trophy' || icon === 'medal' || icon 
 
 <section class="container-x pt-4 sm:pt-6">
   <div class:list={['banner card soft-panel relative overflow-hidden p-5 sm:p-8', `tone-${tone}`, image ? 'has-image' : 'no-image']}>
-    <span class="banner-art" aria-hidden="true"><Icon name={icon} size={220} strokeWidth={1.25} /></span>
+    <span class="art-clip" aria-hidden="true"><span class="banner-art"><Icon name={icon} size={220} strokeWidth={1.25} /></span></span>
     <div class:list={['relative z-10 grid items-center gap-6', image && 'lg:grid-cols-12 lg:gap-10']}>
       <div class={image ? 'lg:col-span-7' : ''}>
         {back && (

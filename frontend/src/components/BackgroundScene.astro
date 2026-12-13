@@ -1,0 +1,193 @@
+---
+// Wide screens only. The dino (the original drawing, cut out) sits on its cliff in the bottom-left corner
+// and never moves. Around it:
+//   day   — sun + clouds        night — moon + slowly rotating stars + random shooting stars
+// Switching mode: what leaves slides down, what arrives rises up.
+// Scrolling: the page scrolls at full speed; clouds (0.175x) and stars (0.18x) lag behind it, and repeat.
+//
+// Every sky piece below is a separate, marked group, so it can be swapped for a hand-drawn image later,
+// e.g. replace the contents of <g class="sun"> with <image href="/assets/sky/sun.png" … />.
+
+// [x, y, size, rotation seconds]
+const stars: [number, number, number, number][] = [
+  [70, 150, 9, 38], [210, 90, 6, 52], [300, 230, 8, 44], [140, 330, 5, 60], [260, 420, 7, 41], [60, 520, 9, 55],
+  [330, 610, 5, 47], [180, 700, 7, 63], [90, 860, 6, 49], [310, 960, 8, 58],
+  [1600, 260, 6, 45], [1700, 330, 9, 39], [1850, 420, 5, 57], [1640, 520, 8, 50], [1780, 600, 6, 62], [1880, 700, 9, 43],
+  [1590, 760, 5, 54], [1720, 860, 7, 48], [1830, 980, 6, 59], [1660, 1040, 8, 46],
+  [420, 120, 5, 51], [1500, 150, 7, 44], [980, 60, 5, 66], [700, 40, 6, 53], [1250, 90, 5, 61],
+];
+// [x, y, scale, drift variant]
+const clouds: [number, number, number, number][] = [
+  [150, 250, 1.1, 0], [1560, 440, 0.9, 1], [300, 600, 0.8, 1], [1700, 760, 0.7, 0], [120, 920, 0.75, 0], [1620, 1010, 0.85, 1],
+];
+const sparkle = (r: number) => `M0 ${-r} Q${r * 0.18} ${-r * 0.18} ${r} 0 Q${r * 0.18} ${r * 0.18} 0 ${r} Q${-r * 0.18} ${r * 0.18} ${-r} 0 Q${-r * 0.18} ${-r * 0.18} 0 ${-r} Z`;
+const cloudPath = 'M26 78 C10 78 4 62 16 54 C6 40 20 24 36 30 C38 12 62 6 72 20 C82 4 110 6 114 26 C130 20 146 34 138 50 C152 56 148 78 128 78 C110 82 96 76 84 80 C70 84 56 76 44 80 C38 81 30 80 26 78 Z';
+---
+
+<div class="bg-scene" aria-hidden="true" data-bg-scene>
+  <svg class="sky" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+    <defs>
+      <!-- hand-drawn feel: slightly wobbly strokes -->
+      <filter id="sketch" x="-10%" y="-10%" width="120%" height="120%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="7" />
+        <feDisplacementMap in="SourceGraphic" scale="5.5" />
+      </filter>
+      <mask id="moon-cut"><rect x="-80" y="-80" width="160" height="160" fill="#fff" /><circle cx="22" cy="-14" r="40" fill="#000" /></mask>
+    </defs>
+
+    <!-- DAY -->
+    <g class="phase day">
+      <g class="sun" transform="translate(1760 170)" filter="url(#sketch)">
+        <g class="rays">
+          {[0, 45, 90, 135, 180, 225, 270, 315].map((a, i) => <line x1="0" y1={-64 - (i % 2) * 3} x2="0" y2={-86 - (i % 3) * 4} transform={`rotate(${a + (i % 2 ? 4 : -3)})`} />)}
+        </g>
+        <circle r="46" class="sun-disc" />
+      </g>
+      <g class="parallax" data-speed="0.175">
+        {[0, 1080].map((dy) => (
+          <g transform={`translate(0 ${dy})`}>
+            {clouds.map(([x, y, s, v]) => (
+              <g class="cloud" transform={`translate(${x} ${y}) scale(${s})`} filter="url(#sketch)">
+                <g class={`drift-${v}`}>
+                  <path class="cloud-body" d={cloudPath} />
+                </g>
+              </g>
+            ))}
+          </g>
+        ))}
+      </g>
+    </g>
+
+    <!-- NIGHT -->
+    <g class="phase night">
+      <g class="moon" transform="translate(1760 170)" filter="url(#sketch)"><circle r="44" class="moon-disc" mask="url(#moon-cut)" /></g>
+      <g class="parallax" data-speed="0.18">
+        {[0, 1080].map((dy) => (
+          <g transform={`translate(0 ${dy})`}>
+            {stars.map(([x, y, r, t], i) => (
+              <g transform={`translate(${x} ${y})`} filter="url(#sketch)">
+                <path class="star" d={sparkle(r * 1.7)} style={`animation-duration:${t}s;animation-direction:${i % 2 ? 'reverse' : 'normal'}`} />
+              </g>
+            ))}
+          </g>
+        ))}
+      </g>
+      <g class="shooting-layer"></g>
+    </g>
+  </svg>
+
+  <!-- the original drawing, cut out of its sky (npm run dino -- drawing.png to regenerate). Never moves. -->
+  <picture>
+    <source srcset="/assets/dino.webp" type="image/webp" />
+    <img class="dino" src="/assets/dino.png" alt="" width="219" height="236" decoding="async" />
+  </picture>
+</div>
+
+<style>
+  .bg-scene { display: none; }
+  /* only where there is real empty space beside the content */
+  @media (min-width: 1400px) {
+    .bg-scene { display: block; position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+  }
+  .sky { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .dino {
+    position: absolute; left: 0; bottom: -2px;
+    width: min(300px, calc((100vw - 1152px) / 2 - 4px));
+    height: auto;
+    transition: filter 0.9s;
+  }
+  :global([data-mode='dark']) .dino { filter: brightness(0.5) saturate(0.85); }
+
+  /* day/night swap: leaving slides down, arriving rises up */
+  .phase { transition: transform 0.9s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.9s; }
+  .night { transform: translateY(180px); opacity: 0; }
+  :global([data-mode='dark']) .night { transform: none; opacity: 1; }
+  :global([data-mode='dark']) .day { transform: translateY(180px); opacity: 0; }
+
+  .parallax { will-change: transform; }
+
+  path, line, circle { stroke-linecap: round; stroke-linejoin: round; }
+  /* same look as the dino drawing: flat colours, thick black wobbly outlines */
+  .sun-disc { fill: #ffe500; stroke: #111; stroke-width: 5; }
+  .rays line { stroke: #111; stroke-width: 5.5; }
+  .rays { animation: spin 50s linear infinite; }
+
+  .cloud-body { fill: #fff; stroke: #111; stroke-width: 5; }
+  .drift-0 { animation: drift 36s ease-in-out infinite; }
+  .drift-1 { animation: drift 46s ease-in-out infinite reverse; }
+
+  .moon-disc { fill: #fff3a8; stroke: #111; stroke-width: 5; }
+  .star { fill: #fff3a8; stroke: #111; stroke-width: 2.2; animation: spin linear infinite; transform-box: fill-box; transform-origin: center; }
+
+  :global(.shoot-trail) { stroke: #fff3a8; stroke-width: 3; stroke-linecap: round; }
+  :global(.shoot-head) { fill: #fffbe0; stroke: #111; stroke-width: 1.5; }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes drift { 50% { transform: translateX(26px); } }
+  @media (prefers-reduced-motion: reduce) {
+    .rays, .drift-0, .drift-1, .star { animation: none; }
+    .phase { transition: opacity 0.3s; }
+    .night, :global([data-mode='dark']) .day { transform: none; }
+  }
+</style>
+
+<script>
+  const scene = document.querySelector<HTMLElement>('[data-bg-scene]');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const wide = matchMedia('(min-width: 1400px)');
+
+  if (scene) {
+    // ---- scroll parallax: clouds / stars drift at their own depth, tiled so they never run out
+    const layers = [...scene.querySelectorAll<SVGGElement>('.parallax')];
+    let ticking = false;
+    const update = () => {
+      ticking = false;
+      if (!wide.matches || reduce) return;
+      for (const l of layers) {
+        const speed = Number(l.dataset.speed || 0);
+        const y = (window.scrollY * speed) % 1080;
+        l.style.transform = `translateY(${-y}px)`;
+      }
+    };
+    window.addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+    update();
+
+    // ---- shooting stars: straight streaks at random places and times, one direction, then gone
+    const layer = scene.querySelector<SVGGElement>('.shooting-layer')!;
+    const NS = 'http://www.w3.org/2000/svg';
+    const rand = (a: number, b: number) => a + Math.random() * (b - a);
+    const shoot = () => {
+      const night = document.documentElement.dataset.mode === 'dark';
+      if (night && wide.matches && !reduce && !document.hidden) {
+        const left = Math.random() < 0.5;
+        const x = left ? rand(60, 380) : rand(1540, 1880);
+        const y = rand(40, 420);
+        const angle = (left ? rand(130, 155) : rand(25, 50)) * (Math.PI / 180); // falling toward the screen edge, away from the content
+        const dist = rand(220, 340);
+        const dx = Math.cos(angle) * dist, dy = Math.sin(angle) * dist;
+        const tail = 0.35;
+        const g = document.createElementNS(NS, 'g');
+        const line = document.createElementNS(NS, 'line');
+        line.setAttribute('x1', '0'); line.setAttribute('y1', '0');
+        line.setAttribute('x2', String(-dx * tail)); line.setAttribute('y2', String(-dy * tail));
+        line.setAttribute('class', 'shoot-trail');
+        const head = document.createElementNS(NS, 'circle');
+        head.setAttribute('r', '3.5'); head.setAttribute('class', 'shoot-head');
+        g.append(line, head);
+        layer.append(g);
+        const anim = g.animate(
+          [
+            { transform: `translate(${x}px, ${y}px)`, opacity: 0 },
+            { opacity: 0.9, offset: 0.15 },
+            { opacity: 0.9, offset: 0.7 },
+            { transform: `translate(${x + dx}px, ${y + dy}px)`, opacity: 0 },
+          ],
+          { duration: rand(800, 1300), easing: 'cubic-bezier(0.3, 0, 0.6, 1)' },
+        );
+        anim.onfinish = () => g.remove();
+      }
+      setTimeout(shoot, rand(2500, 9000));
+    };
+    setTimeout(shoot, rand(1500, 4000));
+  }
+</script>

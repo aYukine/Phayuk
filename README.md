@@ -69,7 +69,7 @@ Needs nginx, git and Node.js 22.23+ on the server. Other nginx sites are not tou
 curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash - && sudo apt install -y nodejs
 
 git clone git@github.com:aYukine/Phayuk.git ~/phayuk && cd ~/phayuk
-./deploy/install.sh          # build, publish to /var/www/phayuk, add the nginx site
+./deploy/install.sh          # build, publish to /var/www/phayuk, write the nginx site
 ./deploy/install.sh --ssl    # HTTPS (needs: sudo apt install -y certbot python3-certbot-nginx)
 ```
 
@@ -78,6 +78,10 @@ Update after pushing changes:
 ```bash
 cd ~/phayuk && git pull && ./deploy/install.sh
 ```
+
+`./deploy/install.sh --nginx` rewrites only the nginx config (no build).
+
+The nginx config is generated from `deploy/nginx*.conf` on every run, so the repo is the source of truth. It includes HTTPS automatically once a certificate exists, and keeps one address per page for search engines: `www` → bare domain, `http` → `https`, `/index.html` → `/`, old `?id=` links → clean URLs. If nginx rejects a new config, the previous one is restored.
 
 Each run publishes a new release under `/var/www/phayuk/releases/` and points `current` at it. The last five are kept. To roll back, point `current` at an older release and reload nginx.
 

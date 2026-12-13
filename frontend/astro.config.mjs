@@ -25,7 +25,8 @@ function contentReload() {
 export default defineConfig({
   site: site.seo?.siteUrl || 'https://phayuk.com',
   trailingSlash: 'ignore',
-  integrations: [sitemap()],
+  // lastmod tells search engines when to re-crawl; the 404 page is never listed.
+  integrations: [sitemap({ lastmod: new Date(), filter: (page) => !page.includes('/404') })],
   vite: {
     plugins: [tailwindcss(), contentReload()],
     server: { fs: { allow: ['..'] } },

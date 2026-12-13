@@ -3,6 +3,7 @@
 #
 #   ./deploy/install.sh          build the site, publish it, install the nginx site if needed
 #   ./deploy/install.sh --ssl    add HTTPS with Let's Encrypt (run once DNS points at this server)
+#   ./deploy/install.sh --nginx  only rewrite the nginx config (no build)
 #
 # Update later with:  git pull && ./deploy/install.sh
 #
@@ -27,6 +28,43 @@ else
   CONF="$NGINX_DIR/conf.d/$SITE_NAME.conf"; LINK=""
 fi
 
+# ---------------------------------------------------------------- nginx config
+# The config is regenerated on every run from deploy/*.conf, so the repo is the source of truth.
+# HTTPS blocks are included automatically once a certificate exists.
+CERT_DIR="${CERT_DIR:-/etc/letsencrypt/live/$DOMAIN}"
+write_nginx() {
+  local tmp ssl www_ssl template backup=""
+  tmp="$(mktemp)"
+  if $SUDO test -f "$CERT_DIR/fullchain.pem"; then
+    template=deploy/nginx-ssl.conf
+    ssl="    ssl_certificate $CERT_DIR/fullchain.pem;\n    ssl_certificate_key $CERT_DIR/privkey.pem;"
+    $SUDO test -f /etc/letsencrypt/options-ssl-nginx.conf && ssl+="\n    include /etc/letsencrypt/options-ssl-nginx.conf;"
+    $SUDO test -f /etc/letsencrypt/ssl-dhparams.pem && ssl+="\n    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;"
+    www_ssl=""
+    if $SUDO openssl x509 -in "$CERT_DIR/fullchain.pem" -noout -text 2>/dev/null | grep -q "DNS:www.$DOMAIN"; then
+      www_ssl="\n# www -> bare domain over https\nserver {\n    listen 443 ssl http2;\n    listen [::]:443 ssl http2;\n    server_name www.$DOMAIN;\n$ssl\n    return 301 https://$DOMAIN\$request_uri;\n}"
+    fi
+  else
+    template=deploy/nginx.conf; ssl=""; www_ssl=""
+  fi
+  sed -e '/__RULES__/{r deploy/nginx-rules.conf' -e 'd}' "$template" \
+    | awk -v ssl="$ssl" -v www="$www_ssl" '{ if ($0 == "__SSL__") print ssl; else if ($0 == "__WWW_SSL__") print www; else print }' \
+    | sed -e 's/\\n/\n/g' -e "s#__DOMAIN__#$DOMAIN#g" -e "s#__ROOT__#$WEB_ROOT#g" > "$tmp"
+
+  if $SUDO test -e "$CONF"; then
+    if $SUDO cmp -s "$tmp" "$CONF"; then rm -f "$tmp"; echo "nginx config unchanged."; return 0; fi
+    backup="$CONF.bak.$(date +%s)"
+    $SUDO cp "$CONF" "$backup"
+  fi
+  say "Writing nginx site $CONF ($( [ "$template" = deploy/nginx-ssl.conf ] && echo HTTPS || echo HTTP only ))"
+  $SUDO cp "$tmp" "$CONF"; rm -f "$tmp"
+  [ -n "$LINK" ] && $SUDO ln -sfn "$CONF" "$LINK"
+  if ! $SUDO nginx -t; then
+    if [ -n "$backup" ]; then $SUDO cp "$backup" "$CONF"; else $SUDO rm -f "${LINK:-$CONF}"; fi
+    die "nginx rejected the new config, so the previous one was restored. Your other site is unaffected."
+  fi
+}
+
 # ---------------------------------------------------------------- HTTPS
 if [ "${1:-}" = "--ssl" ]; then
   command -v certbot >/dev/null || die "certbot is not installed. Run: $SUDO apt install -y certbot python3-certbot-nginx"
@@ -48,11 +86,21 @@ if [ "${1:-}" = "--ssl" ]; then
   [ ${#ARGS[@]} -gt 0 ] || die "No domain points at this server yet. Update DNS, wait a few minutes, then retry."
 
   say "Requesting certificate for: ${NAMES[*]}"
-  $SUDO certbot --nginx "${ARGS[@]}" --cert-name "$DOMAIN" --expand --redirect --non-interactive --agree-tos \
+  # certonly: certbot only fetches the certificate; this script writes the nginx config itself.
+  $SUDO certbot certonly --nginx "${ARGS[@]}" --cert-name "$DOMAIN" --expand --non-interactive --agree-tos \
+    --deploy-hook "systemctl reload nginx" \
     ${CERTBOT_EMAIL:+-m "$CERTBOT_EMAIL"} ${CERTBOT_EMAIL:---register-unsafely-without-email}
-  $SUDO nginx -t && $SUDO systemctl reload nginx
+  write_nginx
+  $SUDO systemctl reload nginx
   say "HTTPS enabled for: ${NAMES[*]}"
   [ ${#NAMES[@]} -eq 2 ] || echo "Once www.$DOMAIN points here too, run --ssl again to add it to the certificate."
+  exit 0
+fi
+
+if [ "${1:-}" = "--nginx" ]; then
+  write_nginx
+  $SUDO systemctl reload nginx
+  say "nginx config updated."
   exit 0
 fi
 
@@ -80,18 +128,8 @@ $SUDO mv -Tf "$WEB_ROOT/current.tmp" "$WEB_ROOT/current"
 ls -1dt "$WEB_ROOT"/releases/* | tail -n +$((KEEP_RELEASES + 1)) | xargs -r $SUDO rm -rf
 
 # ---------------------------------------------------------------- nginx
-if [ ! -e "$CONF" ]; then
-  say "Installing nginx site $CONF (only answers for $DOMAIN, other sites are untouched)"
-  sed -e "s#__DOMAIN__#$DOMAIN#g" -e "s#__ROOT__#$WEB_ROOT#g" deploy/nginx.conf | $SUDO tee "$CONF" >/dev/null
-  [ -n "$LINK" ] && $SUDO ln -sfn "$CONF" "$LINK"
-  if ! $SUDO nginx -t; then
-    $SUDO rm -f "${LINK:-$CONF}"
-    die "nginx config test failed, so the new site was disabled again. Your other site is unaffected."
-  fi
-else
-  echo "nginx site already exists at $CONF, leaving it as is."
-fi
+write_nginx
 
 $SUDO nginx -t && $SUDO systemctl reload nginx
-say "Live: http://$DOMAIN  (release $RELEASE)"
-[ -n "$(grep -l 'ssl_certificate' "$CONF" 2>/dev/null)" ] || echo "Next: ./deploy/install.sh --ssl"
+if $SUDO test -f "$CERT_DIR/fullchain.pem"; then say "Live: https://$DOMAIN  (release $RELEASE)"
+else say "Live: http://$DOMAIN  (release $RELEASE)"; echo "Next: ./deploy/install.sh --ssl"; fi

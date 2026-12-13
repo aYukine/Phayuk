@@ -28,8 +28,12 @@ const person = {
   email: site.email ? `mailto:${site.email}` : undefined,
   address: site.location ? { '@type': 'PostalAddress', addressLocality: site.location } : undefined,
   sameAs: (site.socials || []).map((s) => s.url),
+  description: plain(site.bio),
+  knowsAbout: site.skills,
 };
-const ld = [person, ...(jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [])];
+// Only on the home page: identifies the site itself (helps the site name show in search results).
+const website = Astro.url.pathname === '/' ? { '@context': 'https://schema.org', '@type': 'WebSite', name: site.name, alternateName: site.brand, url: Astro.site?.href } : null;
+const ld = [person, ...(website ? [website] : []), ...(jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [])];
 ---
 
 <!doctype html>

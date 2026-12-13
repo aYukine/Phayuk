@@ -119,7 +119,7 @@ const SCHEMAS = {
 };
 
 // ---------------------------------------------------------------- state
-const state = { data: {}, dirty: new Set(), config: {}, route: { name: 'site', id: null }, media: null };
+const state = { data: {}, dirty: new Set(), config: {}, route: { name: 'site', id: null }, media: null, unusedCount: null };
 
 const $ = (sel) => document.querySelector(sel);
 function h(tag, attrs = {}, ...children) {
@@ -395,7 +395,90 @@ function renderNav() {
     h('a', { href: `#/${name}`, class: name === state.route.name ? 'active' : '' },
       h('span', {}, s.label, state.dirty.has(name) ? ' •' : ''),
       s.kind === 'array' && h('span', { class: 'count' }, state.data[name]?.length ?? ''),
-    )));
+    )),
+    h('a', { href: '#/unused', class: 'nav-sep' + (state.route.name === 'unused' ? ' active' : '') },
+      h('span', {}, 'Unused files'),
+      state.unusedCount ? h('span', { class: 'count' }, state.unusedCount) : null,
+    ));
+}
+
+async function refreshUnusedCount() {
+  try {
+    const u = await api('/api/unused');
+    state.unusedCount = u.local.length + u.remote.length;
+    renderNav();
+    return state.unusedCount;
+  } catch {
+    return 0;
+  }
+}
+
+const fmtSize = (b) => (b > 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
+
+async function renderUnused() {
+  $('#crumb').textContent = 'Maintenance';
+  $('#title').textContent = 'Unused files';
+  updateStatus();
+  const view = $('#view');
+  view.replaceChildren(h('div', { class: 'card empty' }, 'Looking for unused files…'));
+  let u;
+  try { u = await api('/api/unused'); } catch (e) { view.replaceChildren(h('div', { class: 'card empty' }, e.message)); return; }
+  state.unusedCount = u.local.length + u.remote.length;
+  renderNav();
+
+  const items = [
+    ...u.local.map((f) => ({ ...f, where: 'local', id: f.url, label: f.url })),
+    ...u.remote.map((f) => ({ ...f, where: 'r2', id: f.key, label: f.key })),
+  ];
+  const selected = new Set();
+  const dirty = state.dirty.size > 0;
+  const total = items.reduce((n, f) => n + f.size, 0);
+
+  const delBtn = h('button', { class: 'btn btn-primary', disabled: true });
+  const updateBtn = () => {
+    delBtn.disabled = dirty || !selected.size;
+    delBtn.textContent = selected.size ? `Delete ${selected.size} selected` : 'Delete selected';
+  };
+  delBtn.onclick = async () => {
+    const chosen = items.filter((f) => selected.has(f.id));
+    if (!confirm(`Permanently delete ${chosen.length} file(s)?${chosen.some((f) => f.where === 'r2') ? '\nVideos are removed from R2 immediately and cannot be recovered.' : '\nLocal files can still be recovered from git history if they were committed.'}`)) return;
+    try {
+      const r = await api('/api/unused/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ local: chosen.filter((f) => f.where === 'local').map((f) => f.url), remote: chosen.filter((f) => f.where === 'r2').map((f) => f.key) }) });
+      state.media = null;
+      toast(`Deleted ${r.deleted.length} file(s)${r.skipped.length ? `, skipped ${r.skipped.length} now in use` : ''}`);
+      renderUnused();
+    } catch (e) { toast(e.message, true); }
+  };
+
+  const preview = (f) => {
+    if (/\.(mp4|webm|mov)$/i.test(f.url)) return h('video', { src: f.url, muted: true, preload: 'metadata', poster: f.poster ? f.url.replace(/\.mp4$/i, '.jpg') : undefined });
+    if (/\.(webp|png|jpe?g|gif|avif|svg)$/i.test(f.url)) return h('img', { src: f.url.replace(/\.webp$/i, f.where === 'local' ? '.thumb.webp' : '.webp'), loading: 'lazy', onerror: (e) => { e.target.onerror = null; e.target.src = f.url; } });
+    return h('div', { class: 'file-icon' }, f.url.split('.').pop().toUpperCase());
+  };
+
+  const grid = h('div', { class: 'media-grid unused-grid' }, items.map((f) => {
+    const box = h('input', { type: 'checkbox', onchange: (e) => { e.target.checked ? selected.add(f.id) : selected.delete(f.id); tile.classList.toggle('picked', e.target.checked); updateBtn(); } });
+    const tile = h('label', { class: 'unused-tile' }, box, preview(f),
+      h('small', { title: f.label }, f.label),
+      h('small', {}, `${f.where === 'r2' ? 'R2' : 'Repo'} · ${fmtSize(f.size)}`),
+      h('a', { href: f.url, target: '_blank', class: 'open', onclick: (e) => e.stopPropagation() }, 'Open ↗'));
+    return tile;
+  }));
+
+  updateBtn();
+  view.replaceChildren(h('div', { class: 'card' },
+    h('div', { class: 'card-head' },
+      h('h2', {}, items.length ? `${items.length} file(s) not used anywhere · ${fmtSize(total)}` : 'Nothing to clean up'),
+      h('div', { class: 'tools' },
+        items.length > 0 && h('button', { class: 'btn btn-sm', onclick: () => { const all = selected.size !== items.length; grid.querySelectorAll('input').forEach((b) => { b.checked = all; b.dispatchEvent(new Event('change')); }); } }, 'Select all / none'),
+        h('button', { class: 'btn btn-sm', onclick: renderUnused }, 'Refresh'),
+        delBtn)),
+    h('p', { class: 'hint-text' }, 'Files that no saved entry points to: wrong uploads, replaced photos, and media of deleted entries. Tick what you want gone.'),
+    dirty && h('p', { class: 'hint-text warn' }, 'You have unsaved changes. Save first, so files you just added are not mistaken for unused ones.'),
+    !u.r2 && h('p', { class: 'hint-text' }, 'R2 is not configured, so only files in the repo are checked.'),
+    u.remoteError && h('p', { class: 'hint-text warn' }, `Could not check R2: ${u.remoteError}`),
+    items.length ? grid : null,
+  ));
 }
 
 function siteUrl(path) {
@@ -461,7 +544,7 @@ function render() {
               data.splice(index + 1, 0, copy); markDirty(); location.hash = `#/${name}/${copy.id}`;
             } }, 'Duplicate'),
             h('button', { class: 'btn btn-sm btn-danger', onclick: () => {
-              if (!confirm(`Delete "${current.title}"? (Uploaded files are kept.)`)) return;
+              if (!confirm(`Delete "${current.title}"?\nIts photos and videos are kept until you remove them under "Unused files" (after saving).`)) return;
               data.splice(index, 1); markDirty(); location.hash = `#/${name}`;
             } }, 'Delete'),
           ),
@@ -486,6 +569,8 @@ async function save() {
     }
     updateStatus();
     toast('Saved. The dev site reloads automatically.');
+    const n = await refreshUnusedCount();
+    if (n) setTimeout(() => toast(`${n} file(s) are no longer used. Review them under "Unused files".`), 1200);
   } catch (e) {
     updateStatus();
     $('#status').className = 'status error';
@@ -513,7 +598,8 @@ async function build() {
 
 function route() {
   const [, name = 'site', id = null] = location.hash.split('/');
-  state.route = { name: SCHEMAS[name] ? name : 'site', id: id && decodeURIComponent(id) };
+  state.route = { name: SCHEMAS[name] || name === 'unused' ? name : 'site', id: id && decodeURIComponent(id) };
+  if (state.route.name === 'unused') return renderUnused();
   render();
 }
 
@@ -534,6 +620,7 @@ function route() {
   window.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); if (state.dirty.size) save(); } });
   window.addEventListener('beforeunload', (e) => { if (state.dirty.size) e.preventDefault(); });
   route();
+  refreshUnusedCount();
 })().catch((e) => {
   document.body.textContent = `Failed to load admin: ${e.message}`;
 });

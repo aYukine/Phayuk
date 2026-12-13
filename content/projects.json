@@ -6,12 +6,29 @@
     "description": "",
     "category": "LLM · Lora · Robotic",
     "year": "2026",
-    "cover": "/uploads/projects/Neovenir/photo_2026-12-13_10-28-38-mxlab02f.webp",
+    "cover": "/projects/Neovenir/img/photo-2026-12-13-10-28-38.webp",
     "featured": true,
     "published": true,
-    "tags": [],
+    "tags": [
+      "Robotic",
+      "LLM",
+      "Lora"
+    ],
     "links": [],
-    "steps": []
+    "steps": [
+      {
+        "label": "First build in pc mode",
+        "desc": "In this build, I tested the idea in simplest way by using llama.cpp to run a gemma model and set stream for speaker, microphone and camera to make everything run smoothly and not be blocked. the result though have some delay work surprisingly well on a laptop GPU RTX 4060. I used kororo and wispher for tts and stt model",
+        "img": "",
+        "embed": "https://media.phayuk.com/videos/projects/Neovenir/demo_speak_i1-mxlgx8q6.mp4"
+      },
+      {
+        "label": "Head control",
+        "desc": "The first hardware control, I used a basic Pan and Tilt robot with a camera attached to the top. It has 2 DoF allowing movement only up and down, left and right. The AI take time to make decision so it is very slow if it control it directly. morever, using number caused the AI to repeat the number a lot. So instead, I have a medium program where the AI say what it want to look and the medium program run a YOLO model to calculate where the nearest object of that is and correct itself to make the image be at the center",
+        "img": "",
+        "embed": "https://media.phayuk.com/projects/Neovenir/video/demo-head-look-i2-3.mp4"
+      }
+    ]
   },
   {
     "id": "Blindsense",

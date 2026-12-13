@@ -1,21 +1,21 @@
 // Local admin backend for the portfolio.
-// Reads/writes content/*.json and stores uploads in frontend/public/uploads,
+// Reads/writes content/*.json and stores uploads in frontend/public/<section>/<id>/img,
 // so every change lives in the repo and ships with the static build.
 import express from 'express';
 import multer from 'multer';
 import { writeWebp, isThumb } from './images.js';
-import { processVideo, r2Missing, hasFfmpeg } from './video.js';
+import { processVideo, r2Missing, hasFfmpeg, r2Ready, listObjects, deleteObject, publicUrlFor } from './video.js';
 import os from 'node:os';
 import { spawn } from 'node:child_process';
-import { mkdir, readFile, readdir, rename, writeFile, copyFile, stat, rm, mkdtemp } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rename, writeFile, copyFile, stat, rm, mkdtemp, unlink } from 'node:fs/promises';
 import path from 'node:path';
+import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CONTENT_DIR = path.join(ROOT, 'content');
 const BACKUP_DIR = path.join(CONTENT_DIR, '.backup');
 const PUBLIC_DIR = path.join(ROOT, 'frontend', 'public');
-const UPLOAD_DIR = path.join(PUBLIC_DIR, 'uploads');
 
 const PORT = Number(process.env.ADMIN_PORT || 4000);
 const HOST = process.env.ADMIN_HOST || '127.0.0.1';
@@ -97,28 +97,44 @@ app.put('/api/content/:name', async (req, res) => {
 // ---------- uploads ----------
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 * 1024 * 1024 } });
 
+// Media layout (same for hand-added and admin-uploaded files):
+//   /<section>/<id>/img/<name>.webp   for projects, awards and blogs (+ <name>.thumb.webp)
+//   /assets/<name>                    for site-wide files (portrait, banner, résumé)
+const SECTIONS = new Set(['projects', 'awards', 'blogs']);
+
+/** Map the admin's folder hint ("site" or "<section>/<id>") to a public URL folder. */
+function mediaFolder(hint = '') {
+  const [section, id] = String(hint).split('/');
+  if (SECTIONS.has(section) && id) return `/${section}/${safeSegment(id)}/img`;
+  return '/assets';
+}
+
+/** Clean, readable file name; adds -2, -3… instead of overwriting. */
+function freeName(dirAbs, name, ext) {
+  const base = safeSegment(name).toLowerCase().replace(/_/g, '-').replace(/^-+|-+$/g, '') || 'file';
+  let candidate = `${base}${ext}`;
+  for (let n = 2; existsSync(path.join(dirAbs, candidate)); n++) candidate = `${base}-${n}${ext}`;
+  return candidate;
+}
+
 app.post('/api/upload', upload.array('files', 50), async (req, res) => {
-  const folder = String(req.body.folder || 'misc')
-    .split('/')
-    .map(safeSegment)
-    .join('/');
-  const dir = path.join(UPLOAD_DIR, folder);
+  const folder = mediaFolder(req.body.folder);
+  const dir = path.join(PUBLIC_DIR, folder);
   await mkdir(dir, { recursive: true });
 
   const urls = [];
   for (const file of req.files || []) {
     const parsed = path.parse(file.originalname);
-    const base = `${safeSegment(parsed.name).toLowerCase()}-${Date.now().toString(36)}`;
     let outName;
     // Raster images become a resized WebP plus a .thumb.webp, with EXIF/GPS data stripped.
     if (/^image\/(png|jpe?g|webp|avif|heic|heif|tiff)$/i.test(file.mimetype)) {
-      outName = `${base}.webp`;
+      outName = freeName(dir, parsed.name, '.webp');
       await writeWebp(file.buffer, path.join(dir, outName));
     } else {
-      outName = `${base}${parsed.ext.toLowerCase()}`;
+      outName = freeName(dir, parsed.name, parsed.ext.toLowerCase());
       await writeFile(path.join(dir, outName), file.buffer);
     }
-    urls.push(`/uploads/${folder}/${outName}`);
+    urls.push(`${folder}/${outName}`);
   }
   res.json({ urls });
 });
@@ -129,17 +145,109 @@ const videoUpload = multer({ dest: os.tmpdir(), limits: { fileSize: 4 * 1024 * 1
 app.post('/api/upload-video', videoUpload.single('file'), async (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'No file received' });
   const mode = req.body.mode === 'player' ? 'player' : 'loop';
-  const folder = String(req.body.folder || 'misc').split('/').map(safeSegment).join('/');
-  const base = `${safeSegment(path.parse(req.file.originalname).name).toLowerCase()}-${Date.now().toString(36)}`;
+  const folder = mediaFolder(req.body.folder).replace(/\/img$/, '/video').replace(/^\/assets$/, '/assets/video').slice(1);
+  const base = safeSegment(path.parse(req.file.originalname).name).toLowerCase().replace(/_/g, '-').replace(/^-+|-+$/g, '') || 'video';
   const work = await mkdtemp(path.join(os.tmpdir(), 'portfolio-video-'));
   try {
-    const result = await processVideo(req.file.path, path.join(work, base), `videos/${folder}/${base}`, mode);
+    const result = await processVideo(req.file.path, path.join(work, base), `${folder}/${base}`, mode);
     console.log(`Video uploaded: ${result.url} (${result.sizeMB} MB, ${result.duration}s)`);
     res.json(result);
   } finally {
     await rm(work, { recursive: true, force: true });
     await rm(req.file.path, { force: true });
   }
+});
+
+// ---------- unused files ----------
+// A file is "used" when its URL appears anywhere in content/*.json (saved state on disk).
+// Thumbnails and video posters count as used when their main file is.
+const MEDIA_ROOTS = ['projects', 'awards', 'blogs', 'assets'];
+const MEDIA_EXT = /\.(webp|png|jpe?g|gif|avif|svg|pdf|mp4|webm|mov)$/i;
+
+async function referencedUrls() {
+  const refs = new Set();
+  const collect = (v) => {
+    if (typeof v === 'string') refs.add(v);
+    else if (Array.isArray(v)) v.forEach(collect);
+    else if (v && typeof v === 'object') Object.values(v).forEach(collect);
+  };
+  for (const name of Object.keys(COLLECTIONS)) collect(await readJson(name));
+  return refs;
+}
+
+async function findUnused() {
+  const refs = await referencedUrls();
+  const local = [];
+  for (const root of MEDIA_ROOTS) {
+    const dir = path.join(PUBLIC_DIR, root);
+    if (!existsSync(dir)) continue;
+    for (const file of await walkFiles(dir)) {
+      const url = '/' + path.relative(PUBLIC_DIR, file).split(path.sep).join('/');
+      if (!MEDIA_EXT.test(url) || isThumb(url) || refs.has(url)) continue;
+      const size = (await stat(file)).size + (existsSync(file.replace(/\.webp$/i, '.thumb.webp')) && /\.webp$/i.test(file) ? (await stat(file.replace(/\.webp$/i, '.thumb.webp'))).size : 0);
+      local.push({ url, size });
+    }
+  }
+  const remote = [];
+  let remoteError = null;
+  if (r2Ready()) {
+    try {
+      const objects = await listObjects();
+      const keys = new Map(objects.map((o) => [o.key, o.size]));
+      for (const { key, size } of objects) {
+        const url = publicUrlFor(key);
+        if (refs.has(url)) continue;
+        const isPoster = /\.jpg$/i.test(key) && keys.has(key.replace(/\.jpg$/i, '.mp4'));
+        if (isPoster) continue; // listed (and deleted) together with its video
+        const poster = key.replace(/\.mp4$/i, '.jpg');
+        const withPoster = /\.mp4$/i.test(key) && keys.has(poster) && !refs.has(publicUrlFor(poster));
+        remote.push({ key, url, size: size + (withPoster ? keys.get(poster) : 0), poster: withPoster ? poster : undefined });
+      }
+    } catch (e) {
+      remoteError = e.message;
+    }
+  }
+  return { local, remote, r2: r2Ready(), remoteError };
+}
+
+async function walkFiles(dir) {
+  const out = [];
+  for (const e of await readdir(dir, { withFileTypes: true })) {
+    const f = path.join(dir, e.name);
+    if (e.isDirectory()) out.push(...(await walkFiles(f)));
+    else out.push(f);
+  }
+  return out;
+}
+
+app.get('/api/unused', async (_req, res) => res.json(await findUnused()));
+
+app.post('/api/unused/delete', async (req, res) => {
+  const { local = [], remote = [] } = req.body || {};
+  // Re-check against the saved content right now, so nothing in use can be deleted.
+  const current = await findUnused();
+  const okLocal = new Set(current.local.map((f) => f.url));
+  const okRemote = new Map(current.remote.map((f) => [f.key, f]));
+  const deleted = [];
+  const skipped = [];
+  for (const url of local) {
+    if (!okLocal.has(url)) { skipped.push(url); continue; }
+    const file = path.join(PUBLIC_DIR, url);
+    if (!file.startsWith(PUBLIC_DIR + path.sep)) { skipped.push(url); continue; }
+    await rm(file, { force: true });
+    if (/\.webp$/i.test(file)) await rm(file.replace(/\.webp$/i, '.thumb.webp'), { force: true });
+    // tidy up folders left empty
+    for (let d = path.dirname(file); d.startsWith(PUBLIC_DIR + path.sep) && (await readdir(d)).length === 0; d = path.dirname(d)) await rm(d, { recursive: true });
+    deleted.push(url);
+  }
+  for (const key of remote) {
+    if (!okRemote.has(key)) { skipped.push(key); continue; }
+    await deleteObject(key);
+    const { poster } = okRemote.get(key);
+    if (poster) await deleteObject(poster);
+    deleted.push(key);
+  }
+  res.json({ deleted, skipped });
 });
 
 /** List every image under frontend/public so the admin can reuse existing media. */

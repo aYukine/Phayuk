@@ -105,3 +105,18 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
   .item-list { position: static; }
   .fields { grid-template-columns: 1fr; }
 }
+
+#nav a.nav-sep { margin-top: 14px; border-top: 1px solid #262626; border-radius: 0 0 6px 6px; padding-top: 14px; }
+#nav a.nav-sep.active { border-top-color: transparent; border-radius: 6px; }
+.hint-text { color: var(--muted); font-size: 13px; margin: -8px 0 16px; }
+.hint-text.warn { color: #b45309; font-weight: 600; }
+.unused-grid { padding: 0; max-height: none; overflow: visible; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+.unused-tile { position: relative; display: block; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff; cursor: pointer; }
+.unused-tile:hover { border-color: #000; }
+.unused-tile.picked { border-color: #b91c1c; box-shadow: 0 0 0 2px #fecaca; }
+.unused-tile input { position: absolute; top: 8px; left: 8px; width: 18px; height: 18px; accent-color: #b91c1c; z-index: 1; }
+.unused-tile img, .unused-tile video, .unused-tile .file-icon { width: 100%; aspect-ratio: 4/3; object-fit: cover; display: block; background: #eee; }
+.unused-tile .file-icon { display: flex; align-items: center; justify-content: center; font: 600 14px ui-monospace, monospace; color: var(--muted); }
+.unused-tile small { display: block; padding: 4px 8px 0; font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.unused-tile .open { position: absolute; top: 6px; right: 6px; background: rgba(255,255,255,.9); border-radius: 4px; padding: 1px 6px; font-size: 11px; text-decoration: none; }
+.unused-tile small:last-of-type { padding-bottom: 8px; }

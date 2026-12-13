@@ -47,6 +47,16 @@ async function put(key, file, contentType) {
   return `${r2.publicUrl}/${key}`;
 }
 
+/** R2 objects are cached as immutable, so never overwrite: use name-2, name-3… if taken. */
+async function freeKey(key) {
+  for (let n = 1; ; n++) {
+    const candidate = n === 1 ? key : `${key}-${n}`;
+    const res = await client.fetch(`${r2.endpoint}/${r2.bucket}/${candidate}.mp4`, { method: 'HEAD' });
+    if (res.status === 404) return candidate;
+    if (!res.ok) throw new Error(`R2 check failed (${res.status})`);
+  }
+}
+
 /**
  * Compress `input`, make a poster frame, upload both.
  * Long side is capped at 1280px and frame rate at 30fps; output starts playing before it fully downloads.
@@ -71,6 +81,7 @@ export async function processVideo(input, workBase, key, mode) {
   const probe = JSON.parse(stdout);
   const v = (probe.streams || []).find((s) => s.width) || {};
 
+  key = await freeKey(key);
   const url = await put(`${key}.mp4`, mp4, 'video/mp4');
   const poster = await put(`${key}.jpg`, jpg, 'image/jpeg');
   return {
@@ -82,3 +93,33 @@ export async function processVideo(input, workBase, key, mode) {
     sizeMB: Number(((await stat(mp4)).size / 1048576).toFixed(1)),
   };
 }
+
+// ---------- listing / deleting (used by the "Unused files" page) ----------
+export const r2Ready = () => client !== null;
+
+/** All objects in the bucket: [{ key, size }]. */
+export async function listObjects() {
+  if (!client) return [];
+  const out = [];
+  let token = '';
+  do {
+    const qs = new URLSearchParams({ 'list-type': '2', 'max-keys': '1000', ...(token ? { 'continuation-token': token } : {}) });
+    const res = await client.fetch(`${r2.endpoint}/${r2.bucket}?${qs}`);
+    if (!res.ok) throw new Error(`R2 list failed (${res.status}): ${(await res.text()).slice(0, 200)}`);
+    const xml = await res.text();
+    for (const m of xml.matchAll(/<Contents>([\s\S]*?)<\/Contents>/g)) {
+      const key = m[1].match(/<Key>([\s\S]*?)<\/Key>/)?.[1];
+      const size = Number(m[1].match(/<Size>(\d+)<\/Size>/)?.[1] || 0);
+      if (key) out.push({ key: key.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>'), size });
+    }
+    token = /<IsTruncated>true<\/IsTruncated>/.test(xml) ? xml.match(/<NextContinuationToken>([\s\S]*?)<\/NextContinuationToken>/)?.[1] || '' : '';
+  } while (token);
+  return out;
+}
+
+export async function deleteObject(key) {
+  const res = await client.fetch(`${r2.endpoint}/${r2.bucket}/${key.split('/').map(encodeURIComponent).join('/')}`, { method: 'DELETE' });
+  if (!res.ok && res.status !== 404) throw new Error(`R2 delete failed (${res.status})`);
+}
+
+export const publicUrlFor = (key) => `${r2.publicUrl}/${key}`;

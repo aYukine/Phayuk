@@ -5,7 +5,7 @@ Personal portfolio. The public site is a static [Astro](https://astro.build) bui
 ```
 content/            ← all site data (JSON). Edited by the admin, committed to git.
 frontend/           ← Astro site (pages, components, styles)
-  public/           ← images and files served as-is (uploads land in public/uploads/)
+  public/           ← media, one folder per item: <section>/<id>/img/ (see "Media layout")
 backend/            ← local admin server (Express) + dashboard UI in backend/admin/
 deploy/nginx.conf   ← example nginx config
 start.sh            ← one command to run everything
@@ -25,6 +25,24 @@ Project entries support:
 - **Text**: title, subtitle, overview (blank line = new paragraph), tags.
 - **Photos**: cover image plus a build log of photo + text stages (bulk upload supported).
 - **Links**: each link can show as a button, an embedded frame (YouTube, Vimeo, Drive and Figma links are converted automatically) or both. Each build-log stage can also have its own button or embed.
+
+## Media layout
+
+Hand-added files and admin uploads follow the same structure:
+
+```
+frontend/public/
+  projects/<id>/img/<name>.webp      + <name>.thumb.webp
+  awards/<id>/img/<name>.webp
+  blogs/<id>/img/<name>.webp
+  assets/                            portrait, banner, résumé, icons
+```
+
+Videos mirror this in R2: `projects/<id>/video/<name>.mp4` (+ `.jpg` poster). Uploads keep their original file name (cleaned up), and a repeated name gets `-2`, `-3` instead of overwriting.
+
+Replacing or removing a photo/video, or deleting a whole entry, leaves the old file in place. Open **Unused files** in the admin to see everything no saved entry points to (repo files and R2 videos, with previews) and delete what you tick. Files still in use are never deleted, even if selected. Save before cleaning up, so fresh uploads are not counted as unused. Deleted repo files can be recovered from git history if they were committed; deleted R2 videos cannot.
+
+If you rename an item's URL slug in the admin, its existing files stay in the old folder. They keep working; only new uploads go to the new folder.
 
 ## Videos (Cloudflare R2)
 

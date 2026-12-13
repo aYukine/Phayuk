@@ -7,10 +7,10 @@ const description = `Engineering and robotics projects by Pholl Chanphayuk: ${pr
 ---
 
 <Layout title="Projects" description={description}>
-  <PageBanner eyebrow={`${projects.length} projects`} title="Things I've built" lead="Systems built end to end, from hardware prototypes and edge AI pipelines to production web platforms." image={projects[0]?.cover} />
-  <section class="container-x py-14 md:py-24">
-    <div class="grid gap-8 md:grid-cols-2">
-      {projects.map((p, i) => <ProjectCard project={p} index={i} />)}
+  <PageBanner icon="projects" eyebrow={`${projects.length} projects`} title="Things I've built" lead="Systems built end to end, from hardware prototypes and edge AI pipelines to production web platforms." image={projects[0]?.cover} />
+  <section class="container-x mt-6">
+    <div class="grid gap-5 md:grid-cols-2">
+      {projects.map((p) => <ProjectCard project={p} />)}
     </div>
   </section>
 </Layout>

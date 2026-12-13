@@ -1,24 +1,28 @@
 ---
-import Img from '../../components/Img.astro';
 import Layout from '../../layouts/Layout.astro';
 import PageBanner from '../../components/PageBanner.astro';
+import Img from '../../components/Img.astro';
+import Icon from '../../components/Icon.astro';
 import { awards } from '../../lib/content';
 ---
 
 <Layout title="Awards & Achievements" description={`Awards and competition results: ${awards.map((a) => a.title).join(', ')}.`}>
-  <PageBanner eyebrow={`${awards.length} honors`} title="Awards & achievements" lead="Regional and global recognition in AI, robotics and engineering competitions." image={awards[0]?.image} />
-  <section class="container-x py-14 md:py-24">
-    <div class="grid gap-8 md:grid-cols-2">
+  <PageBanner icon="trophy" eyebrow={`${awards.length} honors`} title="Awards & achievements" lead="Regional and global recognition in AI, robotics and engineering competitions." image={awards[0]?.image} />
+  <section class="container-x mt-6">
+    <div class="grid gap-5 md:grid-cols-2">
       {awards.map((a) => (
-        <a href={`/awards/${a.id}/`} class="card card-hover group block p-3">
-          <div class="relative aspect-[16/10] overflow-hidden rounded-2xl bg-soft">
+        <a href={`/awards/${a.id}/`} class="card-link group flex flex-col p-3">
+          <div class="relative aspect-[16/10] overflow-hidden rounded-2xl bg-panel">
             {a.image && <Img src={a.image} alt={a.title} class="zoom-img h-full w-full object-cover" sizes="(min-width: 768px) 540px, 100vw" />}
-            {a.placement && <span class="absolute top-4 left-4 rounded-full bg-gold px-3.5 py-1.5 text-xs font-semibold shadow-soft">🏆 {a.placement}</span>}
+            {a.placement && <span class="pill-amber absolute top-3 left-3 shadow-soft"><Icon name="trophy" size={14} />{a.placement}</span>}
           </div>
-          <div class="p-4">
-            <p class="text-xs font-medium text-muted">{a.year} · {a.organization}</p>
-            <h2 class="mt-1 text-2xl font-semibold tracking-tight">{a.title}</h2>
-            <p class="mt-2 leading-relaxed text-muted">{a.summary}</p>
+          <div class="p-3 pt-4">
+            <div class="flex flex-wrap gap-1.5">
+              <span class="pill-neutral"><Icon name="calendar" size={13} />{a.year}</span>
+              <span class="pill-neutral max-w-full"><Icon name="org" size={13} /><span class="truncate">{a.organization}</span></span>
+            </div>
+            <h2 class="mt-3 text-xl font-bold tracking-tight">{a.title}</h2>
+            <p class="mt-1.5 leading-relaxed text-muted">{a.summary}</p>
           </div>
         </a>
       ))}

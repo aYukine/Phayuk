@@ -1,23 +1,27 @@
 ---
-import Img from '../../components/Img.astro';
 import Layout from '../../layouts/Layout.astro';
 import PageBanner from '../../components/PageBanner.astro';
+import Img from '../../components/Img.astro';
+import Icon from '../../components/Icon.astro';
 import { blogs } from '../../lib/content';
 ---
 
 <Layout title="Journal: Travel & Event Logs" description={`Travel logs and tech competition diaries: ${blogs.map((b) => b.title).join(', ')}.`}>
-  <PageBanner eyebrow="Journal" title="Travel & event logs" lead="A visual archive of competitions, field trips and the places in between." image={blogs[0]?.cover} />
-  <section class="container-x py-14 md:py-24">
-    <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+  <PageBanner icon="plane" eyebrow="Journal" title="Travel & event logs" lead="A visual archive of competitions, field trips and the places in between." image={blogs[0]?.cover} />
+  <section class="container-x mt-6">
+    <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
       {blogs.map((b) => (
-        <a href={`/blogs/${b.id}/`} class="card card-hover group block p-3">
-          <div class="aspect-[4/3] overflow-hidden rounded-2xl bg-soft sm:aspect-[4/5]">
+        <a href={`/blogs/${b.id}/`} class="card-link group block p-2.5">
+          <div class="aspect-[4/3] overflow-hidden rounded-2xl bg-panel">
             {b.cover && <Img src={b.cover} alt={b.title} class="zoom-img h-full w-full object-cover" sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw" />}
           </div>
-          <div class="p-3 pt-4">
-            <p class="text-xs font-medium text-muted">{b.year || 'Log'} · {b.images?.length || 0} photos</p>
-            <h2 class="mt-1 text-xl font-semibold tracking-tight">{b.title}</h2>
-            <p class="mt-1 text-sm text-muted">{b.context}</p>
+          <div class="p-2 pt-3">
+            <div class="flex gap-1.5">
+              {b.year && <span class="pill-neutral h-6 px-2.5"><Icon name="calendar" size={12} />{b.year}</span>}
+              <span class="pill-teal h-6 px-2.5"><Icon name="images" size={12} />{b.images?.length || 0} photos</span>
+            </div>
+            <h2 class="mt-2 text-lg font-bold">{b.title}</h2>
+            <p class="text-sm text-muted">{b.context}</p>
           </div>
         </a>
       ))}

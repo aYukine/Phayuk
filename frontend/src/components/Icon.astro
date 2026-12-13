@@ -1,0 +1,63 @@
+---
+// Line icons (lucide). One place to pick icons by name, so pages stay readable.
+import Cpu from '@lucide/astro/icons/cpu';
+import BrainCircuit from '@lucide/astro/icons/brain-circuit';
+import CodeXml from '@lucide/astro/icons/code-xml';
+import ScanEye from '@lucide/astro/icons/scan-eye';
+import Bot from '@lucide/astro/icons/bot';
+import Trophy from '@lucide/astro/icons/trophy';
+import Medal from '@lucide/astro/icons/medal';
+import Award from '@lucide/astro/icons/award';
+import Plane from '@lucide/astro/icons/plane';
+import Globe from '@lucide/astro/icons/globe';
+import Sun from '@lucide/astro/icons/sun';
+import Moon from '@lucide/astro/icons/moon';
+import Palette from '@lucide/astro/icons/palette';
+import Download from '@lucide/astro/icons/download';
+import FolderKanban from '@lucide/astro/icons/folder-kanban';
+import BookOpen from '@lucide/astro/icons/book-open';
+import House from '@lucide/astro/icons/house';
+import ArrowRight from '@lucide/astro/icons/arrow-right';
+import ArrowLeft from '@lucide/astro/icons/arrow-left';
+import ChevronLeft from '@lucide/astro/icons/chevron-left';
+import ChevronRight from '@lucide/astro/icons/chevron-right';
+import Mail from '@lucide/astro/icons/mail';
+import MapPin from '@lucide/astro/icons/map-pin';
+import Sparkles from '@lucide/astro/icons/sparkles';
+import ExternalLink from '@lucide/astro/icons/external-link';
+import Play from '@lucide/astro/icons/play';
+import Images from '@lucide/astro/icons/images';
+import Calendar from '@lucide/astro/icons/calendar';
+import Landmark from '@lucide/astro/icons/landmark';
+import CircuitBoard from '@lucide/astro/icons/circuit-board';
+import Check from '@lucide/astro/icons/check';
+import X from '@lucide/astro/icons/x';
+import GraduationCap from '@lucide/astro/icons/graduation-cap';
+import Rocket from '@lucide/astro/icons/rocket';
+import Info from '@lucide/astro/icons/info';
+import Star from '@lucide/astro/icons/star';
+import Tag from '@lucide/astro/icons/tag';
+import Wifi from '@lucide/astro/icons/wifi';
+import Layers from '@lucide/astro/icons/layers';
+import FileText from '@lucide/astro/icons/file-text';
+import Unplug from '@lucide/astro/icons/unplug';
+import Camera from '@lucide/astro/icons/camera';
+import Wrench from '@lucide/astro/icons/wrench';
+
+const icons = {
+  cpu: Cpu, brain: BrainCircuit, code: CodeXml, vision: ScanEye, bot: Bot, trophy: Trophy, medal: Medal, award: Award,
+  plane: Plane, globe: Globe, sun: Sun, moon: Moon, palette: Palette, download: Download, projects: FolderKanban,
+  book: BookOpen, home: House, 'arrow-right': ArrowRight, 'arrow-left': ArrowLeft, 'chevron-left': ChevronLeft,
+  'chevron-right': ChevronRight, mail: Mail, pin: MapPin, sparkles: Sparkles, external: ExternalLink, play: Play,
+  images: Images, calendar: Calendar, org: Landmark, board: CircuitBoard, check: Check, x: X, school: GraduationCap,
+  rocket: Rocket, info: Info, star: Star, tag: Tag, iot: Wifi, layers: Layers, file: FileText, unplug: Unplug,
+  camera: Camera, wrench: Wrench,
+} as const;
+export type IconName = keyof typeof icons;
+
+interface Props { name: IconName; size?: number; class?: string; strokeWidth?: number }
+const { name, size = 20, class: cls, strokeWidth = 2 } = Astro.props;
+const Cmp = icons[name] ?? Sparkles;
+---
+
+<Cmp size={size} class={cls} stroke-width={strokeWidth} aria-hidden="true" />

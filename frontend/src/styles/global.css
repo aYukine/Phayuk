@@ -1,109 +1,354 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/inter';
-@import '@fontsource-variable/bricolage-grotesque';
-@import '@fontsource-variable/jetbrains-mono';
 
-/* Professional palette: navy + slate neutrals, muted gold for awards */
-@theme {
+/*
+  Design system — same core as Rean and JUMNOUY (soft glows instead of their patterns):
+  neutral surfaces, three accents (blue = brand/actions, teal = done/has it, amber = highlight/awards),
+  every colour a token, every palette has a dark twin, light/dark chosen separately from the palette.
+  Palettes: sky (default, pastel blue) · mint · sand.  Set on <html data-palette="…" data-mode="light|dark">.
+*/
+:root,
+[data-palette='sky'] {
+  --bg: #f3f7fd;
+  --pattern: #dbe6f6;
+  --panel: #e6effb;
+  --surface: #ffffff;
+  --line: #dce5f2;
+  --line-strong: #c3d1e6;
+  --text: #1b2433;
+  --muted: #5d6b80;
+  --brand: #3b7be0;
+  --brand-strong: #2a5fb5;
+  --brand-soft: #dce9fb;
+  --brand-ink: #ffffff;
+  --glow-1: #d6e6fb;
+  --glow-2: #fbe9cc;
+  --glow-3: #d3f1e8;
+}
+[data-palette='mint'] {
+  --bg: #f1faf7;
+  --pattern: #d3ece4;
+  --panel: #e0f3ed;
+  --surface: #ffffff;
+  --line: #d4eae2;
+  --line-strong: #b8d9cd;
+  --text: #17302a;
+  --muted: #557069;
+  --brand: #1d9a82;
+  --brand-strong: #157564;
+  --brand-soft: #d2f0e7;
+  --brand-ink: #ffffff;
+  --glow-1: #cdeee3;
+  --glow-2: #dce9fb;
+  --glow-3: #fbecd0;
+}
+[data-palette='sand'] {
+  --bg: #fcf8ee;
+  --pattern: #efe6cf;
+  --panel: #f7efdc;
+  --surface: #fffdf8;
+  --line: #ece2c8;
+  --line-strong: #dccdaa;
+  --text: #2b2519;
+  --muted: #6e6450;
+  --brand: #2f5fc4;
+  --brand-strong: #22479a;
+  --brand-soft: #dfe7f8;
+  --brand-ink: #ffffff;
+  --glow-1: #f6e7c4;
+  --glow-2: #dde6f8;
+  --glow-3: #f5ddc8;
+}
+
+/* Dark twins */
+[data-mode='dark'],
+[data-mode='dark'][data-palette='sky'] {
+  --bg: #0d1420;
+  --pattern: #18243a;
+  --panel: #131d2e;
+  --surface: #172236;
+  --line: #233250;
+  --line-strong: #2f4268;
+  --text: #e6edf7;
+  --muted: #9aa9c0;
+  --brand: #6ea2f2;
+  --brand-strong: #3f74c9;
+  --brand-soft: #1d3152;
+  --brand-ink: #0b1220;
+  --glow-1: rgb(70 120 220 / 0.22);
+  --glow-2: rgb(232 162 58 / 0.12);
+  --glow-3: rgb(24 160 132 / 0.14);
+}
+[data-mode='dark'][data-palette='mint'] {
+  --bg: #0b1714;
+  --pattern: #16302a;
+  --panel: #10221d;
+  --surface: #142a24;
+  --line: #1f3d35;
+  --line-strong: #2a5247;
+  --text: #e3f4ef;
+  --muted: #97b8ae;
+  --brand: #4cc9ae;
+  --brand-strong: #279b83;
+  --brand-soft: #173e35;
+  --brand-ink: #071512;
+  --glow-1: rgb(40 180 150 / 0.2);
+  --glow-2: rgb(70 120 220 / 0.12);
+  --glow-3: rgb(232 162 58 / 0.1);
+}
+[data-mode='dark'][data-palette='sand'] {
+  --bg: #16130d;
+  --pattern: #2a2417;
+  --panel: #1e1a12;
+  --surface: #241f15;
+  --line: #3a3221;
+  --line-strong: #4d432c;
+  --text: #f3ecdc;
+  --muted: #b8ad94;
+  --brand: #7ea3ef;
+  --brand-strong: #4b72c4;
+  --brand-soft: #233052;
+  --brand-ink: #0d121f;
+  --glow-1: rgb(232 162 58 / 0.16);
+  --glow-2: rgb(90 130 220 / 0.14);
+  --glow-3: rgb(200 110 60 / 0.1);
+}
+
+/* Fixed accents (meaning stays the same in every palette) */
+:root {
+  --teal: #18a084;
+  --teal-strong: #12806a;
+  --teal-soft: #d5f2ea;
+  --amber: #e8a23a;
+  --amber-strong: #c27f1c;
+  --amber-soft: #fbeccf;
+  --amber-ink: #6b4510;
+  --teal-ink: #0d5a4a;
+  --shadow: 0 10px 30px -14px rgb(30 60 110 / 0.22);
+  --shadow-lift: 0 18px 40px -16px rgb(30 60 110 / 0.32);
+}
+[data-mode='dark'] {
+  --teal: #3cc6a7;
+  --teal-strong: #23977e;
+  --teal-soft: #15362f;
+  --amber: #f0b45a;
+  --amber-strong: #b98128;
+  --amber-soft: #3a2c14;
+  --amber-ink: #f6d39c;
+  --teal-ink: #9ae6d3;
+  --shadow: 0 10px 30px -14px rgb(0 0 0 / 0.6);
+  --shadow-lift: 0 18px 40px -16px rgb(0 0 0 / 0.7);
+}
+
+@theme inline {
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-serif: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif; /* display font */
-  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
-
-  --color-paper: #f8fafc;          /* page background */
-  --color-soft: #eef2f7;           /* panels */
-  --color-primary: #1e3a5f;        /* navy: buttons, accents */
-  --color-primary-strong: #152b47; /* hover */
-  --color-deep: #0f1f33;           /* darkest navy */
-  --color-highlight: #c8d8ee;      /* text highlight */
-  --color-gold: #ead9ac;           /* awards */
-  --color-ink: #0f172a;            /* text */
-  --color-muted: #5b6475;          /* secondary text */
-  --color-line: #e2e8f0;           /* borders */
-  --color-sunny: #f4efe2;          /* warm neutral tint */
-  --color-leaf: #e6edf5;           /* cool neutral tint */
-  --color-lime: #e9eef4;           /* slate tint */
-  --color-cloud: #eef0f3;          /* grey tint */
-
-  --shadow-soft: 0 18px 50px -24px rgb(15 31 51 / 0.22);
-  --shadow-lift: 0 28px 60px -24px rgb(15 31 51 / 0.32);
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-surface: var(--surface);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--text);
+  --color-muted: var(--muted);
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-ink: var(--brand-ink);
+  --color-teal: var(--teal);
+  --color-teal-soft: var(--teal-soft);
+  --color-teal-ink: var(--teal-ink);
+  --color-amber: var(--amber);
+  --color-amber-soft: var(--amber-soft);
+  --color-amber-ink: var(--amber-ink);
+  --shadow-soft: var(--shadow);
+  --shadow-lift: var(--shadow-lift);
 }
 
 @layer base {
   html {
-    @apply scroll-smooth scroll-pt-20 bg-paper text-ink antialiased;
+    @apply scroll-smooth scroll-pt-24 antialiased;
+    background: var(--bg);
+    color: var(--text);
     overflow-x: clip;
+    color-scheme: light;
+  }
+  html[data-mode='dark'] {
+    color-scheme: dark;
+  }
+  body {
+    /* soft colour glows instead of a pattern */
+    background:
+      radial-gradient(55rem 38rem at 8% -8%, var(--glow-1), transparent 62%),
+      radial-gradient(45rem 32rem at 100% 4%, var(--glow-2), transparent 60%),
+      radial-gradient(50rem 40rem at 50% 110%, var(--glow-3), transparent 60%),
+      var(--bg);
+    background-attachment: fixed;
   }
   ::selection {
-    @apply bg-primary text-white;
+    background: var(--brand);
+    color: var(--brand-ink);
   }
-  h1, h2, h3, .font-display {
-    font-family: var(--font-serif);
-    font-optical-sizing: auto;
-    letter-spacing: -0.02em;
+  :focus-visible {
+    outline: 3px solid var(--brand);
+    outline-offset: 2px;
+    border-radius: 8px;
   }
 }
 
-@utility eyebrow {
-  @apply font-mono text-[11px] font-medium tracking-[0.18em] uppercase;
+/* Soft panel: gentle gradient with a light corner glow (used for banners and the footer) */
+@utility soft-panel {
+  background:
+    radial-gradient(28rem 18rem at 100% 0%, var(--glow-2), transparent 70%),
+    radial-gradient(30rem 20rem at 0% 100%, var(--glow-1), transparent 70%),
+    linear-gradient(160deg, var(--panel), var(--surface));
 }
-@utility pill {
-  @apply inline-flex items-center gap-2 rounded-full bg-soft px-3.5 py-1.5 text-xs font-semibold text-ink;
-}
+
 @utility container-x {
-  @apply mx-auto w-full max-w-6xl px-5 sm:px-6 md:px-8;
+  @apply mx-auto w-full max-w-6xl px-4 sm:px-6;
 }
+
+/* Cards and tiles */
 @utility card {
-  @apply rounded-3xl border border-line bg-white shadow-soft transition duration-300;
+  @apply rounded-3xl border border-line bg-surface shadow-soft;
 }
-@utility card-hover {
-  @apply hover:-translate-y-1 hover:shadow-lift;
+@utility card-link {
+  @apply card transition duration-200 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-lift;
+}
+@utility tile {
+  @apply flex items-center justify-center rounded-2xl border border-line bg-surface text-ink shadow-soft;
 }
 @utility zoom-img {
-  @apply transition duration-700 ease-out group-hover:scale-[1.04];
+  @apply transition duration-500 ease-out group-hover:scale-[1.03];
 }
 
-@utility mark {
-  @apply rounded-md px-1.5 [box-decoration-break:clone];
-  background: linear-gradient(transparent 55%, var(--color-highlight) 55%);
+/* Pills: icon + colour + word */
+@utility pill {
+  @apply inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-xs font-semibold whitespace-nowrap;
 }
-@utility pixel {
-  image-rendering: pixelated;
+@utility pill-brand {
+  @apply pill bg-brand-soft text-brand;
+}
+@utility pill-teal {
+  @apply pill bg-teal-soft text-teal-ink;
+}
+@utility pill-amber {
+  @apply pill bg-amber-soft text-amber-ink;
+}
+@utility pill-neutral {
+  @apply pill border border-line bg-surface text-muted;
 }
 
+/* Raised buttons: look like buttons without hover, press down on tap */
 @utility btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-semibold transition duration-200;
+  @apply inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-2xl px-5 text-sm font-semibold whitespace-nowrap transition-[transform,box-shadow] duration-100 select-none active:translate-y-[3px];
 }
-@utility btn-primary {
-  @apply btn bg-primary text-white shadow-[0_8px_20px_-10px_rgb(15_31_51/0.6)] hover:-translate-y-0.5 hover:bg-primary-strong;
+@utility btn-raised {
+  @apply btn bg-brand text-brand-ink;
+  box-shadow: 0 4px 0 var(--brand-strong);
+  &:active {
+    box-shadow: 0 1px 0 var(--brand-strong);
+  }
 }
-@utility btn-secondary {
-  @apply btn border border-line bg-white text-ink hover:border-primary hover:bg-soft;
+@utility btn-raised-light {
+  @apply btn border border-line bg-surface text-ink;
+  box-shadow: 0 4px 0 var(--line-strong);
+  &:active {
+    box-shadow: 0 1px 0 var(--line-strong);
+  }
 }
-@utility btn-dark {
-  @apply btn bg-ink text-paper hover:bg-ink/85;
+@utility btn-raised-amber {
+  @apply btn text-white;
+  background: var(--amber);
+  box-shadow: 0 4px 0 var(--amber-strong);
+  &:active {
+    box-shadow: 0 1px 0 var(--amber-strong);
+  }
+}
+@utility icon-btn {
+  @apply inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink transition-colors hover:bg-brand-soft;
 }
 
-.blob {
+/* Key terms (**like this** in content): bold blue with a soft highlighter band */
+.key {
+  font-weight: 700;
+  color: var(--brand);
+  background: linear-gradient(transparent 60%, color-mix(in oklab, var(--brand) 18%, transparent) 60%);
+  border-radius: 0.2em;
+  padding: 0 0.12em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+[data-mode='dark'] .key {
+  background: linear-gradient(transparent 60%, color-mix(in oklab, var(--brand) 30%, transparent) 60%);
+}
+
+/* Stat buttons: tinted, raised, with a big icon as background art in the corner */
+.stat-btn {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  min-height: 7.5rem;
+  border-radius: 1.5rem;
+  padding: 1rem 0.9rem;
+  background: var(--tone-soft);
+  color: var(--tone-ink);
+  border: 1px solid color-mix(in oklab, var(--tone) 22%, transparent);
+  box-shadow: 0 4px 0 color-mix(in oklab, var(--tone) 45%, transparent);
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+.stat-btn:hover { box-shadow: 0 6px 0 color-mix(in oklab, var(--tone) 55%, transparent); transform: translateY(-2px); }
+.stat-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 color-mix(in oklab, var(--tone) 45%, transparent); }
+.stat-art {
   position: absolute;
+  right: -0.9rem;
+  bottom: -1rem;
+  color: var(--tone);
+  opacity: 0.28;
+  transform: rotate(-12deg);
+  transition: transform 0.3s, opacity 0.3s;
+}
+.stat-btn:hover .stat-art { transform: rotate(-4deg) scale(1.06); opacity: 0.4; }
+.stat-go {
+  position: absolute;
+  top: 0.7rem;
+  right: 0.7rem;
+  display: flex;
+  height: 1.6rem;
+  width: 1.6rem;
+  align-items: center;
+  justify-content: center;
   border-radius: 9999px;
-  filter: blur(60px);
-  pointer-events: none;
+  background: var(--surface);
+  color: var(--tone-ink);
+  opacity: 0.85;
+}
+.tone-amber { --tone: var(--amber); --tone-soft: var(--amber-soft); --tone-ink: var(--amber-ink); }
+.tone-brand { --tone: var(--brand); --tone-soft: var(--brand-soft); --tone-ink: var(--brand); }
+.tone-teal { --tone: var(--teal); --tone-soft: var(--teal-soft); --tone-ink: var(--teal-ink); }
+[data-mode='dark'] .tone-brand { --tone-ink: var(--text); }
+@media (prefers-reduced-motion: reduce) {
+  .stat-btn, .stat-art { transition: none; }
 }
 
 .reveal {
-  animation: reveal 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: reveal 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 @keyframes reveal {
-  from { opacity: 0; transform: translateY(14px); }
+  from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: none; }
+}
+.flow {
+  stroke-dasharray: 6 10;
+  animation: flow 1.6s linear infinite;
+}
+@keyframes flow {
+  to { stroke-dashoffset: -32; }
 }
 .float {
   animation: float 6s ease-in-out infinite;
 }
 @keyframes float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-8px); }
+  50% { transform: translateY(-6px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .reveal, .float { animation: none; }
+  .reveal, .flow, .float { animation: none; }
 }

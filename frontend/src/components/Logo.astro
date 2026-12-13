@@ -1,0 +1,36 @@
+---
+// Hand-drawn wordmark: monoline lowercase "phayuk" built from round-capped strokes,
+// like the site's line icons. "pha" in text colour, "yuk" in brand colour, with a raised
+// edge underneath (same idea as the raised buttons).
+interface Props { height?: number }
+const { height = 30 } = Astro.props;
+const pha = [
+  'M5 33 V13', 'M5 19 a6.5 6.5 0 1 0 13 0 a6.5 6.5 0 1 0 -13 0', // p
+  'M23 4 V25', 'M23 18 a6.5 6.5 0 0 1 13 0 V25', // h
+  'M52.5 13 V25', 'M39.5 19 a6.5 6.5 0 1 0 13 0 a6.5 6.5 0 1 0 -13 0', // a
+];
+const yuk = [
+  'M59 13 V19 a6.5 6.5 0 0 0 13 0 V13', 'M72 19 V29 a5.5 5.5 0 0 1 -5.5 5.5 H62.5', // y
+  'M78 13 V19 a6.5 6.5 0 0 0 13 0 V13', 'M91 13 V25', // u
+  'M98 4 V25', 'M110 13 L98 20.5', 'M102.5 18 L110.5 25', // k
+];
+---
+
+<svg viewBox="0 0 116 40" height={height} width={(height * 116) / 40} class="logo block" role="img" aria-label="Phayuk">
+  <g class="edge" transform="translate(0 2.2)">
+    {pha.map((d) => <path d={d} class="e-ink" />)}
+    {yuk.map((d) => <path d={d} class="e-brand" />)}
+  </g>
+  <g>
+    {pha.map((d) => <path d={d} class="s-ink" />)}
+    {yuk.map((d) => <path d={d} class="s-brand" />)}
+  </g>
+</svg>
+
+<style>
+  .logo path { fill: none; stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; }
+  .s-ink { stroke: var(--text); }
+  .s-brand { stroke: var(--brand); }
+  .e-ink { stroke: var(--line-strong); }
+  .e-brand { stroke: var(--brand-strong); opacity: 0.55; }
+</style>

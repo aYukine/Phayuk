@@ -1,0 +1,22 @@
+---
+// Brand icons (GitHub, LinkedIn, Instagram…) from /public/assets/icons, inlined so they follow the text colour.
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+
+interface Props { label: string; size?: number }
+const { label, size = 20 } = Astro.props;
+const dir = [path.resolve('public/assets/icons'), path.resolve('frontend/public/assets/icons')].find(existsSync);
+const file = dir && path.join(dir, `${label.toLowerCase().replace(/[^a-z0-9]/g, '')}.svg`);
+let svg = '';
+if (file && existsSync(file)) {
+  svg = readFileSync(file, 'utf8')
+    .replace(/<\?xml[^>]*>|<!--[\s\S]*?-->/g, '')
+    .replace(/fill="#[0-9a-fA-F]{3,6}"/g, 'fill="currentColor"')
+    .replace(/<svg([^>]*?)\swidth="[^"]*"/, '<svg$1')
+    .replace(/<svg([^>]*?)\sheight="[^"]*"/, '<svg$1')
+    .replace(/<svg/, `<svg width="${size}" height="${size}" aria-hidden="true"`)
+    .replace(/<svg([^>]*?)>/, (m, a) => (/fill=/.test(a) ? m : `<svg${a} fill="currentColor">`).replace('fill="none" fill="currentColor"', 'fill="none"'));
+}
+---
+
+{svg ? <Fragment set:html={svg} /> : <span aria-hidden="true" class="text-xs font-bold">{label.slice(0, 2)}</span>}

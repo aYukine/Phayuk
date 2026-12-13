@@ -32,7 +32,8 @@
         "src": "/blogs/indonesia/img/6.webp",
         "caption": ""
       }
-    ]
+    ],
+    "country": "Indonesia"
   },
   {
     "id": "china",
@@ -71,7 +72,8 @@
         "src": "/blogs/china/img/7.webp",
         "caption": ""
       }
-    ]
+    ],
+    "country": "China"
   },
   {
     "id": "malaysia",
@@ -130,7 +132,8 @@
         "src": "/blogs/malaysia/img/12.webp",
         "caption": ""
       }
-    ]
+    ],
+    "country": "Malaysia"
   },
   {
     "id": "vietnam",
@@ -177,7 +180,8 @@
         "src": "/blogs/vietnam/img/9.webp",
         "caption": ""
       }
-    ]
+    ],
+    "country": "Vietnam"
   },
   {
     "id": "my-hometown",
@@ -208,6 +212,7 @@
         "src": "/blogs/my-hometown/img/5.webp",
         "caption": ""
       }
-    ]
+    ],
+    "country": "Cambodia"
   }
 ]

@@ -2,7 +2,7 @@
 import '../styles/global.css';
 import Nav from '../components/Nav.astro';
 import Footer from '../components/Footer.astro';
-import { site, stillFor } from '../lib/content';
+import { site, stillFor, plain } from '../lib/content';
 
 interface Props {
   title?: string;
@@ -12,7 +12,8 @@ interface Props {
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
 }
 
-const { title, description = site.seo.description, image = site.seo.ogImage || site.avatar, type = 'website', jsonLd } = Astro.props;
+const { title, description: rawDescription = site.seo.description, image = site.seo.ogImage || site.avatar, type = 'website', jsonLd } = Astro.props;
+const description = plain(rawDescription);
 const fullTitle = title ? `${title} | ${site.name}` : site.seo.title;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 const ogImage = image ? new URL(stillFor(image)!, Astro.site).href : undefined;
@@ -32,7 +33,7 @@ const ld = [person, ...(jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" data-palette="sky" data-mode="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -40,7 +41,8 @@ const ld = [person, ...(jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [
     <meta name="description" content={description} />
     {site.seo.keywords && <meta name="keywords" content={site.seo.keywords} />}
     <meta name="author" content={site.name} />
-    <meta name="theme-color" content="#1e3a5f" />
+    <meta name="theme-color" content="#f3f7fd" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0d1420" media="(prefers-color-scheme: dark)" />
     <link rel="canonical" href={canonical} />
     <link rel="icon" href="/favicon.ico" />
     <link rel="sitemap" href="/sitemap-index.xml" />
@@ -58,9 +60,19 @@ const ld = [person, ...(jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [
     {ogImage && <meta name="twitter:image" content={ogImage} />}
 
     <script type="application/ld+json" set:html={JSON.stringify(ld)} />
+    <script is:inline>
+      // Apply saved palette and light/dark before first paint (no flash).
+      (function () {
+        var d = document.documentElement;
+        var p = localStorage.getItem('palette');
+        var m = localStorage.getItem('mode') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        d.dataset.palette = p === 'mint' || p === 'sand' ? p : 'sky';
+        d.dataset.mode = m === 'dark' ? 'dark' : 'light';
+      })();
+    </script>
   </head>
   <body class="flex min-h-screen flex-col">
-    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-full focus:bg-primary focus:text-white focus:px-4 focus:py-2">Skip to content</a>
+    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-xl focus:bg-brand focus:px-4 focus:py-2 focus:text-brand-ink">Skip to content</a>
     <Nav />
     <main id="main" class="flex-1">
       <slot />

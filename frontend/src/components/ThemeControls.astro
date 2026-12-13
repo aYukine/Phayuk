@@ -1,0 +1,68 @@
+---
+// Light/dark toggle and palette picker. Choices persist; an inline script in <head> applies them before paint.
+import Icon from './Icon.astro';
+const palettes = [
+  { id: 'sky', label: 'Sky', swatch: '#cfe0f8', dot: '#3b7be0' },
+  { id: 'mint', label: 'Mint', swatch: '#cdeee4', dot: '#1d9a82' },
+  { id: 'sand', label: 'Sand', swatch: '#f3e8cc', dot: '#2f5fc4' },
+];
+---
+
+<div class="flex items-center gap-2">
+  <button type="button" class="icon-btn" data-mode-toggle aria-label="Switch light or dark">
+    <span class="dark-hide"><Icon name="moon" size={18} /></span>
+    <span class="light-hide"><Icon name="sun" size={18} /></span>
+  </button>
+  <div class="relative" data-palette-menu>
+    <button type="button" class="icon-btn" aria-label="Colour theme" aria-expanded="false" aria-haspopup="true"><Icon name="palette" size={18} /></button>
+    <div class="palette-pop absolute top-12 right-0 z-50 hidden w-44 rounded-2xl border border-line bg-surface p-2 shadow-lift" role="menu">
+      {palettes.map((p) => (
+        <button type="button" role="menuitemradio" data-palette={p.id} class="flex h-10 w-full items-center gap-3 rounded-xl px-2 text-sm font-medium text-ink hover:bg-brand-soft">
+          <span class="relative h-6 w-6 rounded-full border border-line" style={`background:${p.swatch}`}><span class="absolute right-0 bottom-0 h-2.5 w-2.5 rounded-full" style={`background:${p.dot}`}></span></span>
+          {p.label}
+          <span class="palette-check ml-auto hidden text-brand"><Icon name="check" size={16} /></span>
+        </button>
+      ))}
+    </div>
+  </div>
+</div>
+
+<style is:global>
+  html[data-mode='dark'] .dark-hide,
+  html:not([data-mode='dark']) .light-hide { display: none; }
+</style>
+
+<script>
+  const root = document.documentElement;
+  const sync = () => {
+    document.querySelectorAll<HTMLElement>('[data-palette-menu] [data-palette]').forEach((b) => {
+      const on = b.dataset.palette === (root.dataset.palette || 'sky');
+      b.setAttribute('aria-checked', String(on));
+      b.querySelector('.palette-check')?.classList.toggle('hidden', !on);
+    });
+  };
+  document.querySelectorAll('[data-mode-toggle]').forEach((btn) =>
+    btn.addEventListener('click', () => {
+      const mode = root.dataset.mode === 'dark' ? 'light' : 'dark';
+      root.dataset.mode = mode;
+      localStorage.setItem('mode', mode);
+    }),
+  );
+  document.querySelectorAll<HTMLElement>('[data-palette-menu]').forEach((menu) => {
+    const btn = menu.querySelector('button')!;
+    const pop = menu.querySelector<HTMLElement>('.palette-pop')!;
+    const set = (open: boolean) => { pop.classList.toggle('hidden', !open); btn.setAttribute('aria-expanded', String(open)); };
+    btn.addEventListener('click', (e) => { e.stopPropagation(); set(pop.classList.contains('hidden')); });
+    menu.querySelectorAll<HTMLElement>('[data-palette]').forEach((b) =>
+      b.addEventListener('click', () => {
+        root.dataset.palette = b.dataset.palette!;
+        localStorage.setItem('palette', b.dataset.palette!);
+        sync();
+        set(false);
+      }),
+    );
+    document.addEventListener('click', (e) => { if (!menu.contains(e.target as Node)) set(false); });
+    document.addEventListener('keydown', (e) => e.key === 'Escape' && set(false));
+  });
+  sync();
+</script>

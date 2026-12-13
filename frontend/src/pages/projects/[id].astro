@@ -1,10 +1,12 @@
 ---
-import Img from '../../components/Img.astro';
 import Layout from '../../layouts/Layout.astro';
 import PageBanner from '../../components/PageBanner.astro';
 import LinkButtons from '../../components/LinkButtons.astro';
 import Embeds from '../../components/Embeds.astro';
-import { projects, awards, paragraphs, toEmbedUrl, isExternal, isVideo, stillFor, type Project } from '../../lib/content';
+import Img from '../../components/Img.astro';
+import Icon from '../../components/Icon.astro';
+import { projects, awards, paragraphs, toEmbedUrl, isExternal, isVideo, stillFor, rich, type Project } from '../../lib/content';
+import { iconFor } from '../../lib/icons';
 
 export function getStaticPaths() {
   return projects.map((project, i) => ({ params: { id: project.id }, props: { project, next: projects[(i + 1) % projects.length] } }));
@@ -13,12 +15,8 @@ export function getStaticPaths() {
 const { project, next } = Astro.props as { project: Project; next: Project };
 const cover = project.cover || project.steps?.[0]?.img;
 const related = awards.filter((a) => a.project === project.id);
-const meta = [
-  project.category && { k: 'Category', v: project.category },
-  project.year && { k: 'Year', v: project.year },
-  related.length && { k: 'Recognition', v: `${related.length} award${related.length > 1 ? 's' : ''}` },
-].filter(Boolean) as { k: string; v: string }[];
-const tints = ['bg-soft', 'bg-leaf', 'bg-lime', 'bg-sunny', 'bg-cloud'];
+const overview = paragraphs(project.description).filter((p) => p.trim() !== (project.subtitle || '').trim());
+const steps = project.steps || [];
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -32,87 +30,90 @@ const jsonLd = {
 ---
 
 <Layout title={project.title} description={project.subtitle} image={stillFor(cover)} type="article" jsonLd={jsonLd}>
-  <PageBanner back={{ href: '/projects/', label: 'All projects' }} eyebrow={project.category} title={project.title} lead={project.subtitle} image={cover}>
-    {project.links && project.links.length > 0 && <div class="mt-8"><LinkButtons links={project.links} /></div>}
+  <PageBanner back={{ href: '/projects/', label: 'All projects' }} icon={iconFor(project.category)} title={project.title} lead={project.subtitle} image={cover}>
+    <!-- facts as pills: icon + colour + word -->
+    <ul class="mt-5 flex flex-wrap gap-2">
+      {project.category && <li class="pill-brand"><Icon name={iconFor(project.category)} size={14} />{project.category}</li>}
+      {project.year && <li class="pill-neutral"><Icon name="calendar" size={14} />{project.year}</li>}
+      {steps.length > 0 && <li class="pill-neutral"><Icon name="layers" size={14} />{steps.length} stages</li>}
+      {related.length > 0 && <li class="pill-amber"><Icon name="trophy" size={14} />{related.length} award{related.length > 1 ? 's' : ''}</li>}
+    </ul>
+    {overview.length > 0 && (
+      <div class="mt-5 space-y-3 text-[17px] leading-relaxed">
+        {overview.map((p) => <p set:html={rich(p)} />)}
+      </div>
+    )}
+    {project.tags && project.tags.length > 0 && (
+      <ul class="mt-5 flex flex-wrap gap-1.5">
+        {project.tags.map((t) => <li class="pill-neutral"><Icon name={iconFor(t)} size={13} />{t}</li>)}
+      </ul>
+    )}
+    {project.links && project.links.some((l) => (l.display ?? 'button') !== 'embed') && <div class="mt-6"><LinkButtons links={project.links} /></div>}
+    <Fragment slot="after"><Embeds links={project.links} /></Fragment>
   </PageBanner>
 
-  <section class="container-x grid gap-8 py-12 md:grid-cols-12 md:gap-10 md:py-20">
-    <aside class="md:col-span-4">
-      <div class="card p-6">
-        <dl class="divide-y divide-line">
-          {meta.map((m) => (
-            <div class="flex justify-between gap-4 py-3 text-sm first:pt-0"><dt class="text-muted">{m.k}</dt><dd class="text-right font-semibold">{m.v}</dd></div>
-          ))}
-        </dl>
-        {project.tags && project.tags.length > 0 && (
-          <ul class="mt-5 flex flex-wrap gap-2">
-            {project.tags.map((t, i) => <li class:list={['rounded-full px-3 py-1 text-xs font-medium', tints[i % tints.length]]}>{t}</li>)}
-          </ul>
-        )}
+  {steps.length > 0 && (
+    <section class="container-x mt-12">
+     <div class="card soft-panel p-4 sm:p-8">
+      <div class="flex items-center gap-3">
+        <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-soft text-brand"><Icon name="layers" size={24} /></span>
+        <div class="min-w-0 flex-1">
+          <p class="text-xs font-bold tracking-wide text-muted uppercase">Build log</p>
+          <h2 class="text-2xl leading-tight font-extrabold tracking-tight sm:text-3xl">How it came together</h2>
+        </div>
+        <span class="pill-neutral hidden sm:inline-flex"><Icon name="layers" size={13} />{steps.length} stages</span>
       </div>
-    </aside>
-    <div class="md:col-span-8">
-      <p class="pill">Overview</p>
-      <div class="mt-5 space-y-5 text-lg leading-relaxed sm:text-xl">
-        {paragraphs(project.description || project.subtitle).map((p) => <p>{p}</p>)}
-      </div>
-      <Embeds links={project.links} />
-    </div>
-  </section>
-
-  {project.steps && project.steps.length > 0 && (
-    <section class="px-4">
-      <div class="rounded-[1.75rem] sm:rounded-[2.5rem] bg-soft py-14 md:py-24">
-        <div class="container-x">
-          <div class="flex items-end justify-between">
-            <div><p class="pill bg-paper">Build log</p><h2 class="mt-4 text-[2rem] leading-tight font-semibold tracking-tight md:text-5xl">How it came together</h2></div>
-            <p class="hidden text-sm text-muted sm:block">{project.steps.length} stages</p>
-          </div>
-          <ol class="mt-8 grid gap-4 sm:mt-12 sm:gap-6">
-            {project.steps.map((s, i) => (
-              <li class="card grid items-center gap-4 p-3 sm:gap-6 sm:p-4 md:grid-cols-12 md:gap-10 md:p-5">
-                <div class:list={['md:col-span-7', i % 2 === 1 && 'md:order-2']}>
-                  {s.embed ? (
-                    <div class="aspect-video overflow-hidden rounded-2xl bg-soft">
-                      {isVideo(s.embed) ? (
-                        <Img src={s.embed} alt={s.label} controls class="h-full w-full bg-ink object-contain" />
-                      ) : (
-                        <iframe src={toEmbedUrl(s.embed)} title={s.label} loading="lazy" class="h-full w-full" allowfullscreen></iframe>
-                      )}
-                    </div>
-                  ) : s.img ? (
-                    <a href={s.img} target="_blank" class:list={['group flex items-center justify-center overflow-hidden rounded-2xl', tints[i % tints.length]]}>
-                      <Img src={s.img} alt={`${project.title}: ${s.label}`} class="zoom-img max-h-[480px] w-full object-contain" sizes="(min-width: 768px) 640px, 100vw" />
-                    </a>
-                  ) : null}
-                </div>
-                <div class="px-2 pb-3 md:col-span-5 md:p-2">
-                  <span class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-primary font-serif text-white font-semibold">{i + 1}</span>
-                  <h3 class="mt-4 text-2xl font-semibold tracking-tight">{s.label}</h3>
-                  <p class="mt-3 leading-relaxed text-muted">{s.desc}</p>
-                  {s.linkUrl && (
-                    <a href={s.linkUrl} class="btn-secondary mt-6" {...(isExternal(s.linkUrl) ? { target: '_blank', rel: 'noopener' } : {})}>
-                      {s.linkLabel || 'Learn more'} <span aria-hidden="true">↗</span>
-                    </a>
+      <!-- progress strip -->
+      <ol class="mt-5 flex gap-1.5" aria-hidden="true">
+        {steps.map((_, i) => <li class="h-2 flex-1 rounded-full bg-brand" style={`opacity:${0.35 + (0.65 * (i + 1)) / steps.length}`}></li>)}
+      </ol>
+      <ol class="mt-5 grid gap-4">
+        {steps.map((s, i) => (
+          <li class="card grid items-center gap-4 p-3 sm:p-4 md:grid-cols-12 md:gap-8">
+            <div class:list={['md:col-span-7', i % 2 === 1 && 'md:order-2']}>
+              {s.embed ? (
+                <div class="aspect-video overflow-hidden rounded-2xl bg-panel">
+                  {isVideo(s.embed) ? (
+                    <Img src={s.embed} alt={s.label} controls class="h-full w-full bg-black object-contain" />
+                  ) : (
+                    <iframe src={toEmbedUrl(s.embed)} title={s.label} loading="lazy" class="h-full w-full" allowfullscreen></iframe>
                   )}
                 </div>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </div>
+              ) : s.img ? (
+                <a href={s.img} target="_blank" class="group flex items-center justify-center overflow-hidden rounded-2xl bg-panel">
+                  <Img src={s.img} alt={`${project.title}: ${s.label}`} class="zoom-img max-h-[460px] w-full object-contain" sizes="(min-width: 768px) 640px, 100vw" />
+                </a>
+              ) : null}
+            </div>
+            <div class="px-1 pb-2 md:col-span-5 md:p-2">
+              <span class="flex h-10 w-10 items-center justify-center rounded-full bg-brand text-base font-extrabold text-brand-ink" style="box-shadow:0 3px 0 var(--brand-strong)">{i + 1}</span>
+              <h3 class="mt-3 text-xl font-bold tracking-tight">{s.label}</h3>
+              <p class="mt-2 leading-relaxed text-muted" set:html={rich(s.desc)} />
+              {s.linkUrl && (
+                <a href={s.linkUrl} class="btn-raised-light mt-5" {...(isExternal(s.linkUrl) ? { target: '_blank', rel: 'noopener' } : {})}>
+                  {s.linkLabel || 'Learn more'} <Icon name="external" size={16} />
+                </a>
+              )}
+            </div>
+          </li>
+        ))}
+      </ol>
+     </div>
     </section>
   )}
 
   {related.length > 0 && (
-    <section class="container-x pt-20">
-      <p class="pill">Recognition</p>
-      <ul class="mt-6 grid gap-4 md:grid-cols-2">
+    <section class="container-x mt-12">
+      <span class="pill-amber"><Icon name="trophy" size={14} />Recognition</span>
+      <ul class="mt-4 grid gap-3 md:grid-cols-2">
         {related.map((a) => (
           <li>
-            <a href={`/awards/${a.id}/`} class="card card-hover group flex items-center justify-between gap-6 p-6">
-              <div><p class="text-xs font-medium text-muted">{a.year} · 🏆 {a.placement}</p><p class="mt-1 font-serif text-lg font-semibold">{a.title}</p></div>
-              <span class="transition-transform group-hover:translate-x-1">→</span>
+            <a href={`/awards/${a.id}/`} class="card-link flex items-center justify-between gap-4 p-4">
+              <div class="min-w-0">
+                {a.placement && <span class="pill-amber"><Icon name="trophy" size={13} />{a.placement}</span>}
+                <p class="mt-2 truncate font-bold">{a.title}</p>
+              </div>
+              <span class="icon-btn"><Icon name="arrow-right" size={18} /></span>
             </a>
           </li>
         ))}
@@ -121,10 +122,16 @@ const jsonLd = {
   )}
 
   {next && next.id !== project.id && (
-    <section class="container-x py-20">
-      <a href={`/projects/${next.id}/`} class="group flex items-center justify-between gap-6 rounded-3xl bg-primary p-6 text-white sm:rounded-[2rem] sm:p-8 transition hover:bg-primary-strong md:p-12">
-        <div><p class="text-sm font-medium text-white/70">Next project</p><p class="mt-2 font-serif text-2xl font-semibold tracking-tight sm:text-3xl md:text-5xl">{next.title}</p></div>
-        <span class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white text-2xl text-primary transition-transform group-hover:translate-x-2">→</span>
+    <section class="container-x mt-12">
+      <a href={`/projects/${next.id}/`} class="card-link group flex items-center gap-4 p-4 sm:p-6">
+        <div class="h-16 w-20 shrink-0 overflow-hidden rounded-2xl bg-panel">
+          <Img src={next.cover || next.steps?.[0]?.img} alt="" sizes="80px" class="h-full w-full object-cover" />
+        </div>
+        <div class="min-w-0 flex-1">
+          <p class="text-sm font-medium text-muted">Next project</p>
+          <p class="truncate text-xl font-bold sm:text-2xl">{next.title}</p>
+        </div>
+        <span class="btn-raised h-11 w-11 px-0"><Icon name="arrow-right" size={20} /></span>
       </a>
     </section>
   )}

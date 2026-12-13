@@ -1,0 +1,31 @@
+---
+// A row that scrolls inside its own box, with arrow buttons so a mouse can use it too.
+import Icon from './Icon.astro';
+interface Props { label: string }
+const { label } = Astro.props;
+---
+
+<div class="scroll-row relative" data-scroll-row>
+  <div class="row-track -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth px-4 pt-1 pb-4 [scrollbar-width:none] sm:-mx-6 sm:px-6 md:mx-0 md:px-0 [&::-webkit-scrollbar]:hidden" aria-label={label} tabindex="0">
+    <slot />
+  </div>
+  <div class="mt-1 flex justify-end gap-2">
+    <button type="button" class="icon-btn disabled:opacity-40" data-dir="-1" aria-label="Scroll left"><Icon name="chevron-left" /></button>
+    <button type="button" class="icon-btn disabled:opacity-40" data-dir="1" aria-label="Scroll right"><Icon name="chevron-right" /></button>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-scroll-row]').forEach((row) => {
+    const track = row.querySelector<HTMLElement>('.row-track')!;
+    const buttons = row.querySelectorAll<HTMLButtonElement>('[data-dir]');
+    const update = () => {
+      buttons[0].disabled = track.scrollLeft <= 4;
+      buttons[1].disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 4;
+    };
+    buttons.forEach((b) => b.addEventListener('click', () => track.scrollBy({ left: Number(b.dataset.dir) * track.clientWidth * 0.85 })));
+    track.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    update();
+  });
+</script>

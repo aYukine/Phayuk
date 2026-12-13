@@ -4,7 +4,7 @@
   "role": "Embedded Systems & Software Engineer",
   "eyebrow": "Student & Engineer",
   "headline": "Building things that actually matter.",
-  "bio": "Engineer working across embedded systems, edge AI, IoT, and full stack development. Regional and Global award winner in AI and robotics. Focused on building things that actually matter.",
+  "bio": "Engineer working across **embedded systems**, **edge AI**, **IoT**, and **full stack** development. **Regional and Global award winner** in AI and robotics. Focused on building **things that actually matter**.",
   "footerBlurb": "Building functional, intelligent hardware solutions. Always optimizing, tracking new tech milestones, and creating out in the open.",
   "location": "Phnom Penh, KH",
   "email": "phayuk@phayuk.com",
@@ -22,15 +22,18 @@
   "stats": [
     {
       "value": "4",
-      "label": "Awards & Honors"
+      "label": "Awards & Honors",
+      "auto": "awards"
     },
     {
       "value": "3",
-      "label": "Shipped Projects"
+      "label": "Shipped Projects",
+      "auto": "projects"
     },
     {
       "value": "5",
-      "label": "Countries Competed"
+      "label": "Countries Competed",
+      "auto": "countries"
     }
   ],
   "socials": [

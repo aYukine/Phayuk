@@ -60,7 +60,16 @@ export interface Blog {
   body?: string;
   cover?: string;
   published?: boolean;
+  country?: string;
   images?: { src: string; caption?: string }[];
+}
+
+export interface Stat {
+  value: string;
+  label: string;
+  href?: string;
+  /** Count from content instead of using `value`: projects, awards, or countries in the journal. */
+  auto?: '' | 'projects' | 'awards' | 'countries';
 }
 
 export interface Site {
@@ -77,7 +86,7 @@ export interface Site {
   banner?: string;
   resume?: string;
   skills?: string[];
-  stats?: { value: string; label: string }[];
+  stats?: Stat[];
   socials?: { label: string; url: string }[];
   seo: { siteUrl: string; title: string; description: string; keywords?: string; ogImage?: string };
 }
@@ -89,10 +98,30 @@ export const projects = visible(projectsJson as Project[]);
 export const awards = visible(awardsJson as Award[]).sort((a, b) => Number(b.year || 0) - Number(a.year || 0));
 export const blogs = visible(blogsJson as Blog[]);
 
+/** Countries in the journal: the Country field, or the part after the last comma in the title. */
+export const countries = [
+  ...new Set(blogs.map((b) => (b.country || (b.title.includes(',') ? b.title.split(',').pop() : '') || '').trim()).filter(Boolean)),
+];
+
+/** Banner stats with automatic counts filled in, so numbers never go stale. */
+export const stats: Stat[] = (site.stats || []).map((st) => {
+  const n = st.auto === 'projects' ? projects.length : st.auto === 'awards' ? awards.length : st.auto === 'countries' ? countries.length : null;
+  return n === null ? st : { ...st, value: String(n) };
+});
+
 export const featured = <T extends { featured?: boolean }>(items: T[], n: number) => {
   const f = items.filter((i) => i.featured);
   return (f.length ? f : items).slice(0, n);
 };
+
+/** Escape text and turn **key terms** into highlighted <strong> (blue, bold, soft band). Safe for set:html. */
+export function rich(text = ''): string {
+  const esc = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  return esc.replace(/\*\*(.+?)\*\*/g, '<strong class="key">$1</strong>');
+}
+
+/** Plain text with the ** markers removed (for meta descriptions). */
+export const plain = (text = '') => text.replace(/\*\*(.+?)\*\*/g, '$1');
 
 /** Split plain text into paragraphs on blank lines. */
 export const paragraphs = (text = '') =>

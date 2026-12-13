@@ -1,5 +1,6 @@
 ---
 import { isExternal, type Link } from '../lib/content';
+import Icon from './Icon.astro';
 interface Props { links?: Link[] }
 const { links = [] } = Astro.props;
 const buttons = links.filter((l) => l.url && (l.display ?? 'button') !== 'embed');
@@ -10,8 +11,8 @@ const buttons = links.filter((l) => l.url && (l.display ?? 'button') !== 'embed'
     {buttons.map((l, i) => {
       const primary = (l.style ?? (i === 0 ? 'primary' : 'secondary')) === 'primary';
       return (
-        <a href={l.url} class={primary ? 'btn-primary' : 'btn-secondary'} {...(isExternal(l.url) ? { target: '_blank', rel: 'noopener' } : {})}>
-          {l.label || 'Open link'} <span aria-hidden="true">↗</span>
+        <a href={l.url} class={primary ? 'btn-raised' : 'btn-raised-light'} {...(isExternal(l.url) ? { target: '_blank', rel: 'noopener' } : {})}>
+          {l.label || 'Open link'} <Icon name="external" size={16} />
         </a>
       );
     })}

@@ -1,16 +1,22 @@
 ---
-interface Props { index?: string; eyebrow: string; title: string; href?: string; linkLabel?: string }
-const { eyebrow, title, href, linkLabel = 'View all' } = Astro.props;
+import Icon, { type IconName } from './Icon.astro';
+import Hint from './Hint.astro';
+interface Props { icon: IconName; eyebrow?: string; title: string; hint?: string; href?: string; linkLabel?: string; tone?: 'brand' | 'teal' | 'amber' }
+const { icon, eyebrow, title, hint, href, linkLabel = 'View all', tone = 'brand' } = Astro.props;
+const toneCls = { brand: 'bg-brand-soft text-brand', teal: 'bg-teal-soft text-teal-ink', amber: 'bg-amber-soft text-amber-ink' }[tone];
 ---
 
 <div class="flex items-end justify-between gap-4">
-  <div>
-    <p class="pill">{eyebrow}</p>
-    <h2 class="mt-4 text-[2rem] leading-tight sm:text-4xl font-semibold tracking-tight md:text-5xl">{title}</h2>
+  <div class="flex min-w-0 items-center gap-3">
+    <span class:list={['flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl', toneCls]}><Icon name={icon} size={24} /></span>
+    <div class="min-w-0">
+      {eyebrow && <p class="text-xs font-bold tracking-wide text-muted uppercase">{eyebrow}</p>}
+      <h2 class="flex items-center gap-2 text-2xl leading-tight font-extrabold tracking-tight sm:text-3xl">{title}{hint && <Hint text={hint} />}</h2>
+    </div>
   </div>
   {href && (
-    <a href={href} class="group shrink-0 text-sm font-semibold text-ink underline decoration-primary-strong decoration-2 underline-offset-4 sm:btn-secondary sm:no-underline">
-      <span class="hidden sm:inline">{linkLabel}</span><span class="sm:hidden">View all</span> <span class="inline-block transition-transform group-hover:translate-x-1">→</span>
+    <a href={href} class="btn-raised-light h-10 rounded-xl px-3 text-xs sm:text-sm">
+      <span class="hidden sm:inline">{linkLabel}</span><span class="sm:hidden">View all</span><Icon name="arrow-right" size={16} />
     </a>
   )}
 </div>

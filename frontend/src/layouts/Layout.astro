@@ -85,6 +85,36 @@ const ld = [person, ...(website ? [website] : []), ...(jsonLd ? (Array.isArray(j
     </main>
     <Footer />
     <script>
+      // Click burst: rays pop straight out from the click point, then vanish.
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        window.addEventListener('pointerdown', (e) => {
+          if (e.button !== 0) return;
+          const burst = document.createElement('div');
+          burst.className = 'click-burst';
+          burst.style.left = `${e.clientX}px`;
+          burst.style.top = `${e.clientY}px`;
+          const rays = 8;
+          const offset = Math.random() * 45;
+          for (let i = 0; i < rays; i++) {
+            const ray = document.createElement('span');
+            const angle = offset + (360 / rays) * i;
+            const reach = 24 + Math.random() * 10;
+            ray.animate(
+              [
+                { transform: `rotate(${angle}deg) translateY(-8px) scaleY(0.4)`, opacity: 1 },
+                { transform: `rotate(${angle}deg) translateY(-${reach * 0.7}px) scaleY(1)`, opacity: 1, offset: 0.45 },
+                { transform: `rotate(${angle}deg) translateY(-${reach}px) scaleY(0.2)`, opacity: 0 },
+              ],
+              { duration: 420, easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)', fill: 'forwards' },
+            );
+            burst.append(ray);
+          }
+          document.body.append(burst);
+          setTimeout(() => burst.remove(), 460);
+        }, { passive: true });
+      }
+    </script>
+    <script>
       // Silent loops play only while visible (saves data and battery) and never for reduced-motion users.
       const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const videos = document.querySelectorAll<HTMLVideoElement>('video[data-autoplay]');

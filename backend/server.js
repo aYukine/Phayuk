@@ -4,8 +4,10 @@
 import express from 'express';
 import multer from 'multer';
 import { writeWebp, isThumb } from './images.js';
+import { processVideo, r2Missing, hasFfmpeg } from './video.js';
+import os from 'node:os';
 import { spawn } from 'node:child_process';
-import { mkdir, readFile, readdir, rename, writeFile, copyFile, stat } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rename, writeFile, copyFile, stat, rm, mkdtemp } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -73,7 +75,9 @@ function validate(name, data) {
 const safeSegment = (s = '') => String(s).replace(/[^A-Za-z0-9_-]/g, '-').replace(/-+/g, '-').slice(0, 60) || 'misc';
 
 // ---------- content API ----------
-app.get('/api/config', (_req, res) => res.json({ frontendUrl: FRONTEND_URL, collections: Object.keys(COLLECTIONS) }));
+app.get('/api/config', async (_req, res) =>
+  res.json({ frontendUrl: FRONTEND_URL, collections: Object.keys(COLLECTIONS), video: { r2Missing, ffmpeg: await hasFfmpeg() } }),
+);
 
 app.get('/api/content/:name', async (req, res) => {
   const { name } = req.params;
@@ -117,6 +121,25 @@ app.post('/api/upload', upload.array('files', 50), async (req, res) => {
     urls.push(`/uploads/${folder}/${outName}`);
   }
   res.json({ urls });
+});
+
+// Videos: compressed locally with ffmpeg, stored in Cloudflare R2 (never in the repo).
+const videoUpload = multer({ dest: os.tmpdir(), limits: { fileSize: 4 * 1024 * 1024 * 1024 } });
+
+app.post('/api/upload-video', videoUpload.single('file'), async (req, res) => {
+  if (!req.file) return res.status(400).json({ error: 'No file received' });
+  const mode = req.body.mode === 'player' ? 'player' : 'loop';
+  const folder = String(req.body.folder || 'misc').split('/').map(safeSegment).join('/');
+  const base = `${safeSegment(path.parse(req.file.originalname).name).toLowerCase()}-${Date.now().toString(36)}`;
+  const work = await mkdtemp(path.join(os.tmpdir(), 'portfolio-video-'));
+  try {
+    const result = await processVideo(req.file.path, path.join(work, base), `videos/${folder}/${base}`, mode);
+    console.log(`Video uploaded: ${result.url} (${result.sizeMB} MB, ${result.duration}s)`);
+    res.json(result);
+  } finally {
+    await rm(work, { recursive: true, force: true });
+    await rm(req.file.path, { force: true });
+  }
 });
 
 /** List every image under frontend/public so the admin can reuse existing media. */
@@ -163,4 +186,5 @@ app.use((err, _req, res, _next) => {
 
 app.listen(PORT, HOST, () => {
   console.log(`Admin dashboard → http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${PORT}`);
+  if (r2Missing.length) console.log(`Video uploads disabled until .env has: ${r2Missing.join(', ')} (see .env.example)`);
 });

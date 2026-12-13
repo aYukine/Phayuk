@@ -2,7 +2,7 @@
 import '../styles/global.css';
 import Nav from '../components/Nav.astro';
 import Footer from '../components/Footer.astro';
-import { site } from '../lib/content';
+import { site, stillFor } from '../lib/content';
 
 interface Props {
   title?: string;
@@ -15,7 +15,7 @@ interface Props {
 const { title, description = site.seo.description, image = site.seo.ogImage || site.avatar, type = 'website', jsonLd } = Astro.props;
 const fullTitle = title ? `${title} | ${site.name}` : site.seo.title;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
-const ogImage = image ? new URL(image, Astro.site).href : undefined;
+const ogImage = image ? new URL(stillFor(image)!, Astro.site).href : undefined;
 
 const person = {
   '@context': 'https://schema.org',
@@ -66,5 +66,21 @@ const ld = [person, ...(jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [
       <slot />
     </main>
     <Footer />
+    <script>
+      // Silent loops play only while visible (saves data and battery) and never for reduced-motion users.
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const videos = document.querySelectorAll<HTMLVideoElement>('video[data-autoplay]');
+      if (reduce) videos.forEach((v) => { v.controls = true; v.preload = 'metadata'; });
+      else if (videos.length) {
+        const io = new IntersectionObserver((entries) => {
+          for (const e of entries) {
+            const v = e.target as HTMLVideoElement;
+            if (e.isIntersecting) v.play().catch(() => {});
+            else v.pause();
+          }
+        }, { threshold: 0.25 });
+        videos.forEach((v) => io.observe(v));
+      }
+    </script>
   </body>
 </html>

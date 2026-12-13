@@ -122,3 +122,10 @@ export function toEmbedUrl(raw: string): string {
 }
 
 export const isExternal = (url = '') => /^https?:\/\//.test(url);
+
+/** Video files (e.g. uploaded to R2 through the admin). */
+export const isVideo = (url = '') => /\.(mp4|webm|mov)(\?.*)?$/i.test(url);
+/** Uploaded videos have a poster frame next to them with the same name. */
+export const posterFor = (url = '') => url.replace(/\.(mp4|webm|mov)(\?.*)?$/i, '.jpg');
+/** A still image to use where only images work (social previews). */
+export const stillFor = (url?: string) => (url && isVideo(url) ? posterFor(url) : url);

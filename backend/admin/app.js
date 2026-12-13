@@ -3,7 +3,7 @@
 
 const LINK_FIELDS = [
   { key: 'label', label: 'Button / caption text' },
-  { key: 'url', label: 'URL', type: 'url', hint: 'YouTube, Vimeo, Google Drive and Figma links are converted to embeds automatically.' },
+  { key: 'url', label: 'URL', type: 'url', video: true, hint: 'YouTube, Vimeo, Drive and Figma links become embeds. Uploaded videos play with controls when shown as an embed.' },
   { key: 'display', label: 'Show as', type: 'select', options: [['button', 'Button'], ['embed', 'Embedded frame'], ['both', 'Button + embed']] },
   { key: 'style', label: 'Button style', type: 'select', options: [['', 'Auto'], ['primary', 'Primary (solid)'], ['secondary', 'Secondary (outline)']] },
 ];
@@ -67,9 +67,9 @@ const SCHEMAS = {
         itemLabel: (s, i) => `${String(i + 1).padStart(2, '0')} · ${s.label || 'Untitled stage'}`,
         fields: [
           { key: 'label', label: 'Heading' },
-          { key: 'img', label: 'Photo', type: 'image' },
+          { key: 'img', label: 'Photo or silent video loop', type: 'image' },
           { key: 'desc', label: 'Text', type: 'textarea', full: true },
-          { key: 'embed', label: 'Embed URL (replaces photo)', type: 'url', full: true, hint: 'Optional video or prototype link.' },
+          { key: 'embed', label: 'Video with sound / embed (replaces photo)', type: 'url', video: true, full: true, hint: 'Upload a video with sound, or paste a YouTube / Vimeo / prototype link.' },
           { key: 'linkLabel', label: 'Button text' },
           { key: 'linkUrl', label: 'Button URL', type: 'url' },
         ],
@@ -113,7 +113,7 @@ const SCHEMAS = {
       { key: 'published', label: 'Published', type: 'checkbox' },
       { key: 'body', label: 'Story', type: 'textarea', full: true, hint: 'Optional text shown above the gallery.' },
       { key: 'cover', label: 'Cover image', type: 'image', full: true },
-      { key: 'images', label: 'Gallery', type: 'list', full: true, bulkImage: 'src', newItem: () => ({ src: '', caption: '' }), itemLabel: (im, i) => `Photo ${i + 1}${im.caption ? ' · ' + im.caption : ''}`, fields: [{ key: 'src', label: 'Photo', type: 'image' }, { key: 'caption', label: 'Caption' }] },
+      { key: 'images', label: 'Gallery', type: 'list', full: true, bulkImage: 'src', newItem: () => ({ src: '', caption: '' }), itemLabel: (im, i) => `${isVideo(im.src) ? 'Video' : 'Photo'} ${i + 1}${im.caption ? ' · ' + im.caption : ''}`, fields: [{ key: 'src', label: 'Photo or silent video loop', type: 'image' }, { key: 'caption', label: 'Caption' }] },
     ],
   },
 };
@@ -134,6 +134,7 @@ function h(tag, attrs = {}, ...children) {
   for (const c of children.flat()) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c)));
   return el;
 }
+const isVideo = (u) => /\.(mp4|webm|mov)(\?.*)?$/i.test(u || '');
 const slugify = (s) => String(s).normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/[\s_]+/g, '-').replace(/-+/g, '-');
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
@@ -182,6 +183,34 @@ async function uploadFiles(files, folder) {
   } finally {
     updateStatus();
   }
+}
+
+async function uploadVideo(file, folder, mode) {
+  const v = state.config.video || {};
+  if (v.r2Missing?.length) throw new Error(`Video uploads need R2 settings in .env: ${v.r2Missing.join(', ')}`);
+  if (v.ffmpeg === false) throw new Error('ffmpeg is not installed on this machine (sudo apt install ffmpeg).');
+  const fd = new FormData();
+  fd.append('folder', folder);
+  fd.append('mode', mode);
+  fd.append('file', file);
+  updateStatus(`Compressing & uploading ${file.name}… (large videos take a minute)`);
+  try {
+    const r = await api('/api/upload-video', { method: 'POST', body: fd });
+    toast(`Video uploaded: ${r.sizeMB} MB, ${r.duration}s${mode === 'loop' && r.duration > 30 ? ' (long for a loop: consider trimming)' : ''}`);
+    return r.url;
+  } finally {
+    updateStatus();
+  }
+}
+
+/** Upload a mix of photos and videos; returns URLs in the original order. */
+async function uploadMedia(files, folder) {
+  const urls = [];
+  for (const f of files) {
+    if (f.type.startsWith('video/')) urls.push(await uploadVideo(f, folder, 'loop'));
+    else urls.push(...(await uploadFiles([f], folder)));
+  }
+  return urls;
 }
 
 function pickFiles({ multiple = false, accept = 'image/*' } = {}) {
@@ -236,6 +265,14 @@ function renderField(f, obj, ctx) {
     input.addEventListener('input', () => set(type === 'slug' ? slugify(input.value) : input.value));
     input.addEventListener('change', () => { if (type === 'slug') input.value = obj[f.key]; ctx.onLabelChange?.(); });
     wrap.append(input);
+    if (f.video) {
+      wrap.append(h('div', { style: 'display:flex;gap:6px' },
+        h('button', { type: 'button', class: 'btn btn-sm', title: 'Compressed, keeps sound, stored in R2, shown with player controls', onclick: async () => {
+          const [file] = await pickFiles({ accept: 'video/*' });
+          if (!file) return;
+          try { input.value = obj[f.key] = await uploadVideo(file, folderFor(ctx.item), 'player'); markDirty(); ctx.onLabelChange?.(); } catch (e) { toast(e.message, true); }
+        } }, '↑ Upload video (with sound)')));
+    }
     if (type === 'slug') {
       wrap.append(h('div', { class: 'row', style: 'display:flex;gap:6px' },
         h('button', { type: 'button', class: 'btn btn-sm', onclick: () => { input.value = obj[f.key] = slugify(obj.title || ''); markDirty(); } }, 'Generate from title')));
@@ -263,16 +300,25 @@ function renderField(f, obj, ctx) {
 }
 
 function renderMedia(f, obj, ctx, isImage) {
-  const preview = isImage ? h('img', { class: 'preview', src: obj[f.key] || '', alt: '' }) : null;
-  const input = h('input', { type: 'text', value: obj[f.key] ?? '', placeholder: '/path/to/file or https://…' });
-  const apply = (v) => { obj[f.key] = v; input.value = v; if (preview) preview.src = v; markDirty(); };
-  input.addEventListener('input', () => apply(input.value));
+  const makePreview = (v) =>
+    isVideo(v)
+      ? h('video', { class: 'preview', src: v, muted: true, loop: true, autoplay: true, playsInline: true })
+      : h('img', { class: 'preview', src: v || '', alt: '' });
+  let preview = isImage ? makePreview(obj[f.key]) : null;
+  const input = h('input', { type: 'text', value: obj[f.key] ?? '', placeholder: isImage ? '/path/to/photo, or a video URL' : '/path/to/file or https://…' });
+  const apply = (v) => {
+    obj[f.key] = v; input.value = v;
+    if (preview) { const next = makePreview(v); preview.replaceWith(next); preview = next; }
+    markDirty();
+  };
+  input.addEventListener('change', () => apply(input.value));
+  input.addEventListener('input', () => { obj[f.key] = input.value; markDirty(); });
   const controls = h('div', { class: 'controls' }, input, h('div', { class: 'row' },
-    h('button', { type: 'button', class: 'btn btn-sm', onclick: async () => {
-      const files = await pickFiles({ accept: isImage ? 'image/*' : '*/*' });
+    h('button', { type: 'button', class: 'btn btn-sm', title: isImage ? 'Photos are optimized; videos become silent loops stored in R2' : '', onclick: async () => {
+      const files = await pickFiles({ accept: isImage ? 'image/*,video/*' : '*/*' });
       if (!files.length) return;
-      try { const [url] = await uploadFiles(files, folderFor(ctx.item)); apply(url); toast('Uploaded'); } catch (e) { toast(e.message, true); }
-    } }, '↑ Upload'),
+      try { const [url] = isImage ? await uploadMedia(files, folderFor(ctx.item)) : await uploadFiles(files, folderFor(ctx.item)); apply(url); if (!isVideo(url)) toast('Uploaded'); } catch (e) { toast(e.message, true); }
+    } }, isImage ? '↑ Photo / video' : '↑ Upload'),
     isImage && h('button', { type: 'button', class: 'btn btn-sm', onclick: async () => { const url = await openMedia(); if (url) apply(url); } }, 'Library'),
     obj[f.key] && !isImage && h('a', { class: 'btn btn-sm', href: obj[f.key], target: '_blank' }, 'Open ↗'),
     h('button', { type: 'button', class: 'btn btn-sm btn-danger', onclick: () => apply('') }, 'Clear'),
@@ -326,14 +372,14 @@ function renderList(f, obj, ctx) {
     const actions = h('div', { class: 'list-actions' },
       h('button', { type: 'button', class: 'btn btn-sm', onclick: () => { arr.push(f.newItem ? f.newItem() : {}); markDirty(); render(); } }, '+ Add'),
       f.bulkImage && h('button', { type: 'button', class: 'btn btn-sm', onclick: async () => {
-        const files = await pickFiles({ multiple: true });
+        const files = await pickFiles({ multiple: true, accept: 'image/*,video/*' });
         if (!files.length) return;
         try {
-          const urls = await uploadFiles(files, folderFor(ctx.item));
+          const urls = await uploadMedia(files, folderFor(ctx.item));
           for (const url of urls) arr.push({ ...(f.newItem ? f.newItem() : {}), [f.bulkImage]: url });
-          markDirty(); render(); toast(`Added ${urls.length} photo${urls.length > 1 ? 's' : ''}`);
+          markDirty(); render(); toast(`Added ${urls.length} item${urls.length > 1 ? 's' : ''}`);
         } catch (e) { toast(e.message, true); }
-      } }, '↑ Upload photos'),
+      } }, '↑ Upload photos / videos'),
       arr.length > 3 && h('button', { type: 'button', class: 'btn btn-sm', onclick: () => { const all = arr.every((it) => collapsed.has(it)); arr.forEach((it) => (all ? collapsed.delete(it) : collapsed.add(it))); render(); } }, 'Collapse / expand all'),
     );
     container.replaceChildren(...items, actions);
@@ -381,7 +427,7 @@ function render() {
       const thumb = schema.thumb?.(item);
       const tags = (schema.summary?.(item) || []).filter(Boolean);
       return h('button', { class: 'item' + (i === index ? ' active' : ''), onclick: () => (location.hash = `#/${name}/${encodeURIComponent(item.id || `__${i}`)}`) },
-        thumb ? h('img', { class: 'thumb', src: thumb, alt: '' }) : h('div', { class: 'thumb' }),
+        thumb ? (isVideo(thumb) ? h('video', { class: 'thumb', src: thumb, muted: true }) : h('img', { class: 'thumb', src: thumb, alt: '' })) : h('div', { class: 'thumb' }),
         h('div', { class: 'meta' }, h('strong', {}, item.title || '(untitled)'), h('small', {}, tags.join(' · '))));
     }),
     h('div', { class: 'list-foot' }, h('button', { class: 'btn btn-sm', style: 'width:100%;justify-content:center', onclick: () => {
@@ -476,6 +522,11 @@ function route() {
   state.config = await api('/api/config');
   await Promise.all(Object.keys(SCHEMAS).map(async (n) => (state.data[n] = await api(`/api/content/${n}`))));
   $('#site-link').href = state.config.frontendUrl;
+  const v = state.config.video || {};
+  if (v.r2Missing?.length || v.ffmpeg === false) {
+    const why = v.ffmpeg === false ? 'ffmpeg not installed' : `R2 not set up (.env)`;
+    $('.sidebar-foot').prepend(h('p', { style: 'font-size:11px;color:#a3a3a3;margin:0 4px 8px' }, `Video uploads off: ${why}. See README.`));
+  }
   $('#save-btn').onclick = save;
   $('#build-btn').onclick = build;
   document.querySelectorAll('[data-close]').forEach((b) => (b.onclick = () => b.closest('dialog').close()));

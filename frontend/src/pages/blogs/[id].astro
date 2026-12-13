@@ -2,7 +2,7 @@
 import Img from '../../components/Img.astro';
 import Layout from '../../layouts/Layout.astro';
 import PageBanner from '../../components/PageBanner.astro';
-import { blogs, paragraphs, type Blog } from '../../lib/content';
+import { blogs, paragraphs, isVideo, stillFor, type Blog } from '../../lib/content';
 
 export function getStaticPaths() {
   return blogs.map((blog) => ({ params: { id: blog.id }, props: { blog } }));
@@ -12,7 +12,7 @@ const images = blog.images || [];
 const description = `${blog.title}: ${blog.context}. Travel log by Pholl Chanphayuk.`;
 ---
 
-<Layout title={`${blog.title} — Journal`} description={description} image={blog.cover} type="article">
+<Layout title={`${blog.title} — Journal`} description={description} image={stillFor(blog.cover)} type="article">
   <PageBanner back={{ href: '/blogs/', label: 'Journal' }} eyebrow={[blog.year, `${images.length} photos`].filter(Boolean).join(' · ')} title={blog.title} lead={blog.context} image={blog.cover} />
 
   {blog.body && (
@@ -27,9 +27,15 @@ const description = `${blog.title}: ${blog.context}. Travel log by Pholl Chanpha
     <div class="columns-1 gap-4 sm:columns-2 sm:gap-6 lg:columns-3">
       {images.map((img, i) => (
         <figure class="mb-4 break-inside-avoid sm:mb-6">
-          <button type="button" data-lightbox={img.src} data-caption={img.caption || ''} class="group block w-full cursor-zoom-in overflow-hidden rounded-2xl bg-soft shadow-soft">
-            <Img src={img.src} alt={img.caption || `${blog.title}, photo ${i + 1}`} loading={i < 3 ? 'eager' : 'lazy'} class="zoom-img w-full" sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw" />
-          </button>
+          {isVideo(img.src) ? (
+            <div class="overflow-hidden rounded-2xl bg-soft shadow-soft">
+              <Img src={img.src} alt={img.caption || `${blog.title}, video ${i + 1}`} class="block w-full" />
+            </div>
+          ) : (
+            <button type="button" data-lightbox={img.src} data-caption={img.caption || ''} class="group block w-full cursor-zoom-in overflow-hidden rounded-2xl bg-soft shadow-soft">
+              <Img src={img.src} alt={img.caption || `${blog.title}, photo ${i + 1}`} loading={i < 3 ? 'eager' : 'lazy'} class="zoom-img w-full" sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw" />
+            </button>
+          )}
           {img.caption && <figcaption class="mt-2 px-1 text-sm text-muted">{img.caption}</figcaption>}
         </figure>
       ))}

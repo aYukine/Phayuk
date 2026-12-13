@@ -1,5 +1,19 @@
 [
   {
+    "id": "Neovenir",
+    "title": "Neovenir",
+    "subtitle": "Neo is a Local LLM that control a physical body and slowly fine tune itself",
+    "description": "",
+    "category": "LLM · Lora · Robotic",
+    "year": "2026",
+    "cover": "/uploads/projects/Neovenir/photo_2026-12-13_10-28-38-mxlab02f.webp",
+    "featured": true,
+    "published": true,
+    "tags": [],
+    "links": [],
+    "steps": []
+  },
+  {
     "id": "Blindsense",
     "title": "BlindSense System",
     "subtitle": "Real-time wearable vision processing pipeline utilizing edge AI and haptic feedback loops.",
@@ -51,7 +65,7 @@
   },
   {
     "id": "Pestibot",
-    "title": "Pestibot Platform",
+    "title": "Pestibot",
     "subtitle": "Autonomous agricultural navigation rover designed for scanning target crop environments.",
     "description": "Pestibot uses AI vision to detect pests on crops and spray pesticide only where it is needed, cutting chemical use and cost for Cambodian farmers.",
     "category": "Robotics · AgriTech",
@@ -90,7 +104,7 @@
   },
   {
     "id": "Reanot",
-    "title": "Reanot System",
+    "title": "Reanot ",
     "subtitle": "Application for students and teachers to find each other built to handle many users with small infrastructure cost.",
     "description": "Reanot connects students with teachers. Students can browse courses, find and contact teachers directly, or post a request when they can't find what they need.",
     "category": "Full Stack · Web",

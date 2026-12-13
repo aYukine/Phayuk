@@ -1,5 +1,6 @@
 ---
-import { toEmbedUrl, type Link } from '../lib/content';
+import { toEmbedUrl, isVideo, type Link } from '../lib/content';
+import Img from './Img.astro';
 interface Props { links?: Link[] }
 const { links = [] } = Astro.props;
 const embeds = links.filter((l) => l.url && (l.display === 'embed' || l.display === 'both'));
@@ -8,7 +9,11 @@ const embeds = links.filter((l) => l.url && (l.display === 'embed' || l.display 
 {embeds.map((l) => (
   <figure class="card mt-10 p-3">
     <div class="aspect-video w-full overflow-hidden rounded-2xl bg-soft">
-      <iframe src={toEmbedUrl(l.url)} title={l.label || 'Embedded content'} loading="lazy" class="h-full w-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      {isVideo(l.url) ? (
+        <Img src={l.url} alt={l.label} controls class="h-full w-full bg-ink object-contain" />
+      ) : (
+        <iframe src={toEmbedUrl(l.url)} title={l.label || 'Embedded content'} loading="lazy" class="h-full w-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      )}
     </div>
     {l.label && <figcaption class="px-2 pt-3 pb-1 text-sm text-muted">{l.label}</figcaption>}
   </figure>

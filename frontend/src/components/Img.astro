@@ -1,15 +1,26 @@
 ---
-// <img> with width/height and a thumbnail srcset when one exists.
-// `sizes` tells the browser how wide the image is drawn, so phones pick the small file.
+// Image or video, from one URL.
+//  - Images get width/height and a thumbnail srcset when one exists.
+//  - Videos (.mp4/.webm) play muted on loop like a moving photo, only while on screen.
+//    Pass `controls` for a normal player with sound instead.
 import type { HTMLAttributes } from 'astro/types';
 import { imageInfo } from '../lib/images';
+import { isVideo, posterFor } from '../lib/content';
 
-type Props = Omit<HTMLAttributes<'img'>, 'src'> & { src?: string };
-const { src, sizes = '100vw', alt = '', loading = 'lazy', decoding = 'async', ...rest } = Astro.props;
-const info = imageInfo(src);
+type Props = Omit<HTMLAttributes<'img'>, 'src'> & { src?: string; controls?: boolean };
+const { src, sizes = '100vw', alt = '', loading = 'lazy', decoding = 'async', controls = false, ...rest } = Astro.props;
+const video = isVideo(src);
+const info = video ? { src: src ?? '' } : imageInfo(src);
+const { class: cls, ...imgRest } = rest as Record<string, unknown>;
 ---
 
-{info.src && (
+{video ? (
+  controls ? (
+    <video src={src} poster={posterFor(src)} controls playsinline preload="metadata" class={cls as string} aria-label={alt || undefined}></video>
+  ) : (
+    <video src={src} poster={posterFor(src)} muted loop playsinline preload="none" data-autoplay class={cls as string} aria-label={alt || undefined}></video>
+  )
+) : info.src && (
   <img
     src={info.src}
     srcset={info.srcset}
@@ -19,6 +30,7 @@ const info = imageInfo(src);
     alt={alt}
     loading={loading}
     decoding={decoding}
-    {...rest}
+    class={cls as string}
+    {...imgRest}
   />
 )}

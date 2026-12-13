@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/inter';
+@import '@fontsource-variable/shantell-sans/full.css';
 
 /*
   Design system — same core as Rean and JUMNOUY (soft glows instead of their patterns):
@@ -142,6 +143,8 @@
 
 @theme inline {
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  /* hand-drawn font, for headings only */
+  --font-hand: 'Shantell Sans Variable', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
   --color-bg: var(--bg);
   --color-panel: var(--panel);
   --color-surface: var(--surface);
@@ -179,6 +182,10 @@
   }
   html[data-mode='dark'] {
     color-scheme: dark;
+  }
+  h1, h2, h3 {
+    font-family: var(--font-hand);
+    font-variation-settings: 'BNCE' 40, 'INFM' 60;
   }
   ::selection {
     background: var(--brand);
@@ -267,10 +274,9 @@
   @apply inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink transition-colors hover:bg-brand-soft;
 }
 
-/* inked items: fill stops inside a 2px transparent border, ink line covers it (unlayered: beats the 1px border utility) */
-.card, .card-link, .btn-raised, .btn-raised-light, .btn-raised-amber, .icon-btn, .stat-btn, .tile,
-.pill-brand, .pill-teal, .pill-amber, .pill-neutral {
-  border-width: 2px;
+/* inked items: fill stops inside a thin transparent border, ink line covers it (unlayered: beats the 1px border utility) */
+.card, .card-link, .btn-raised, .btn-raised-light, .btn-raised-amber, .stat-btn {
+  border-width: 1.5px;
   border-style: solid;
   border-color: transparent;
   background-clip: padding-box;
@@ -348,30 +354,26 @@
 }
 
 /*
-  Hand-drawn ink edges, like the dino drawing: a black outline on its own layer (::after) gets a
-  slight wobble, so the item's text and photos stay crisp. Light mode: near-black. Dark: pure black.
+  Ink edges, like the dino drawing: a clean black outline on its own layer (::after) on cards and buttons.
+  (A wobble filter was tried here but browsers leave specks on large elements; the sky keeps the wobble.)
 */
 @layer components {
-  :root { --ink: #151515; --ink-w: 3px; }
+  :root { --ink: #151515; --ink-w: 2.5px; }
   [data-mode='dark'] { --ink: #000; }
   /* The fill stops just inside a transparent border; the ink line sits on the outer edge over it,
      and on raised items it also wraps the raised bottom (--lift). */
-  :where(.card, .card-link, .btn-raised, .btn-raised-light, .btn-raised-amber, .icon-btn, .stat-btn, .tile,
-    .pill-brand, .pill-teal, .pill-amber, .pill-neutral) { position: relative; }
+  :where(.card, .card-link, .btn-raised, .btn-raised-light, .btn-raised-amber, .stat-btn) { position: relative; }
   .card::after, .card-link::after, .btn-raised::after, .btn-raised-light::after, .btn-raised-amber::after,
-  .icon-btn::after, .stat-btn::after, .tile::after,
-  .pill-brand::after, .pill-teal::after, .pill-amber::after, .pill-neutral::after {
+  .stat-btn::after {
     content: '';
     position: absolute;
-    inset: -2px;
-    bottom: calc(-2px - var(--lift, 0px));
+    inset: -1.5px;
+    bottom: calc(-1.5px - var(--lift, 0px));
     border: var(--ink-w) solid var(--ink);
     border-radius: inherit;
     pointer-events: none;
-    filter: url(#wobble);
     z-index: 2;
   }
-  .pill-brand::after, .pill-teal::after, .pill-amber::after, .pill-neutral::after { --ink-w: 2px; }
 }
 
 

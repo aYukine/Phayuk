@@ -84,13 +84,15 @@ function statMeta(s: { label: string; href?: string }, i: number) {
 
   <!-- Skills -->
   {site.skills && site.skills.length > 0 && (
-    <ul class="container-x mt-6 flex flex-wrap justify-center gap-2">
-      {site.skills.map((s) => <li class="pill-brand h-9 px-3.5 text-sm"><Icon name={iconFor(s)} size={16} />{s}</li>)}
-    </ul>
+    <section class="container-x mt-8 sm:mt-10">
+      <ul class="card soft-panel flex flex-wrap justify-center gap-2 p-4 sm:p-6">
+        {site.skills.map((s) => <li class="pill-brand h-9 px-3.5 text-sm"><Icon name={iconFor(s)} size={16} />{s}</li>)}
+      </ul>
+    </section>
   )}
 
   <!-- About -->
-  <section class="container-x mt-14 sm:mt-20">
+  <section class="container-x mt-8 sm:mt-10">
     <div class="card grid items-center gap-8 p-5 sm:p-8 md:grid-cols-12 md:gap-10">
       <div class="md:col-span-4">
         {site.avatar && (
@@ -112,17 +114,19 @@ function statMeta(s: { label: string; href?: string }, i: number) {
   </section>
 
   <!-- Projects -->
-  <section class="container-x mt-14 sm:mt-20">
+  <section class="container-x mt-8 sm:mt-10">
+    <div class="card soft-panel p-4 sm:p-8">
     <SectionHeader icon="projects" eyebrow="Selected work" title="Featured projects" href="/projects/" linkLabel="All projects" />
     <div class="mt-6 grid gap-5 md:grid-cols-2">
       {topProjects.map((p, i) => (
         <div class:list={[i === 0 && 'md:col-span-2']}><ProjectCard project={p} large={i === 0} /></div>
       ))}
     </div>
+    </div>
   </section>
 
   <!-- Awards -->
-  <section class="container-x mt-14 sm:mt-20">
+  <section class="container-x mt-8 sm:mt-10">
     <div class="card soft-panel p-4 sm:p-8">
       <SectionHeader icon="trophy" tone="amber" eyebrow="Recognition" title="Awards & milestones" href="/awards/" linkLabel="All awards" />
       <ol class="mt-6 grid gap-3">
@@ -146,7 +150,8 @@ function statMeta(s: { label: string; href?: string }, i: number) {
 
   <!-- Journal: every entry in one flowing row -->
   {blogs.length > 0 && (
-    <section class="container-x mt-14 sm:mt-20">
+    <section class="container-x mt-8 sm:mt-10">
+     <div class="card soft-panel p-4 sm:p-8">
       <SectionHeader icon="plane" tone="teal" eyebrow="Journal" title="Travel & event logs" href="/blogs/" linkLabel="All entries" />
       <div class="mt-6">
         <ScrollRow label="Journal entries">
@@ -164,6 +169,7 @@ function statMeta(s: { label: string; href?: string }, i: number) {
           ))}
         </ScrollRow>
       </div>
+     </div>
     </section>
   )}
 </Layout>

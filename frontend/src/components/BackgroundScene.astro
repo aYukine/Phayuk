@@ -66,7 +66,7 @@ const cloudPath = 'M26 78 C10 78 4 62 16 54 C6 40 20 24 36 30 C38 12 62 6 72 20 
           <g transform={`translate(0 ${dy})`}>
             {stars.map(([x, y, r, t], i) => (
               <g transform={`translate(${x} ${y})`} filter="url(#sketch)">
-                <path class="star" d={sparkle(r * 1.7)} style={`animation-duration:${t}s;animation-direction:${i % 2 ? 'reverse' : 'normal'}`} />
+                <path class="star" d={sparkle(r * 1.7)} style={`animation-duration:${t * 2}s;animation-direction:${i % 2 ? 'reverse' : 'normal'}`} />
               </g>
             ))}
           </g>
@@ -110,7 +110,7 @@ const cloudPath = 'M26 78 C10 78 4 62 16 54 C6 40 20 24 36 30 C38 12 62 6 72 20 
   /* same look as the dino drawing: flat colours, thick black wobbly outlines */
   .sun-disc { fill: #ffe500; stroke: #111; stroke-width: 5; }
   .rays line { stroke: #111; stroke-width: 5.5; }
-  .rays { animation: spin 50s linear infinite; }
+  .rays { animation: spin 90s linear infinite; }
 
   .cloud-body { fill: #fff; stroke: #111; stroke-width: 5; }
   .drift-0 { animation: drift 36s ease-in-out infinite; }
@@ -186,8 +186,8 @@ const cloudPath = 'M26 78 C10 78 4 62 16 54 C6 40 20 24 36 30 C38 12 62 6 72 20 
         );
         anim.onfinish = () => g.remove();
       }
-      setTimeout(shoot, rand(2500, 9000));
+      setTimeout(shoot, rand(15000, 25000)); // rare enough to surprise, not distract
     };
-    setTimeout(shoot, rand(1500, 4000));
+    setTimeout(shoot, rand(6000, 12000));
   }
 </script>

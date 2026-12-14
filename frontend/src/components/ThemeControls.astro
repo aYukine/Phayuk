@@ -17,7 +17,7 @@ const palettes = [
     <button type="button" class="icon-btn" aria-label="Colour theme" aria-expanded="false" aria-haspopup="true"><Icon name="palette" size={18} /></button>
     <div class="palette-pop absolute top-12 right-0 z-50 hidden w-44 rounded-2xl border border-line bg-surface p-2 shadow-lift" role="menu">
       {palettes.map((p) => (
-        <button type="button" role="menuitemradio" data-palette={p.id} class="flex h-10 w-full items-center gap-3 rounded-xl px-2 text-sm font-medium text-ink hover:bg-brand-soft">
+        <button type="button" role="menuitemradio" data-palette-option={p.id} class="flex h-10 w-full items-center gap-3 rounded-xl px-2 text-sm font-medium text-ink hover:bg-brand-soft">
           <span class="relative h-6 w-6 rounded-full border border-line" style={`background:${p.swatch}`}><span class="absolute right-0 bottom-0 h-2.5 w-2.5 rounded-full" style={`background:${p.dot}`}></span></span>
           {p.label}
           <span class="palette-check ml-auto hidden text-brand"><Icon name="check" size={16} /></span>
@@ -35,8 +35,8 @@ const palettes = [
 <script>
   const root = document.documentElement;
   const sync = () => {
-    document.querySelectorAll<HTMLElement>('[data-palette-menu] [data-palette]').forEach((b) => {
-      const on = b.dataset.palette === (root.dataset.palette || 'sky');
+    document.querySelectorAll<HTMLElement>('[data-palette-menu] [data-palette-option]').forEach((b) => {
+      const on = b.dataset.paletteOption === (root.dataset.palette || 'sky');
       b.setAttribute('aria-checked', String(on));
       b.querySelector('.palette-check')?.classList.toggle('hidden', !on);
     });
@@ -53,10 +53,10 @@ const palettes = [
     const pop = menu.querySelector<HTMLElement>('.palette-pop')!;
     const set = (open: boolean) => { pop.classList.toggle('hidden', !open); btn.setAttribute('aria-expanded', String(open)); };
     btn.addEventListener('click', (e) => { e.stopPropagation(); set(pop.classList.contains('hidden')); });
-    menu.querySelectorAll<HTMLElement>('[data-palette]').forEach((b) =>
+    menu.querySelectorAll<HTMLElement>("[data-palette-option]").forEach((b) =>
       b.addEventListener('click', () => {
-        root.dataset.palette = b.dataset.palette!;
-        localStorage.setItem('palette', b.dataset.palette!);
+        root.dataset.palette = b.dataset.paletteOption!;
+        localStorage.setItem("palette", b.dataset.paletteOption!);
         sync();
         set(false);
       }),

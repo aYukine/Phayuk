@@ -20,6 +20,10 @@ const stars: [number, number, number, number][] = [
 const clouds: [number, number, number, number][] = [
   [150, 250, 1.1, 0], [1560, 440, 0.9, 1], [300, 600, 0.8, 1], [1700, 760, 0.7, 0], [120, 920, 0.75, 0], [1620, 1010, 0.85, 1],
 ];
+// Deterministic "random" per item, so every piece swaps at its own speed, delay and distance.
+const rnd = (i: number, salt: number) => { const x = Math.sin(i * 12.9898 + salt * 78.233) * 43758.5453; return x - Math.floor(x); };
+const swap = (i: number) =>
+  `--dur:${(0.45 + rnd(i, 1) * 0.4).toFixed(2)}s;--delay:${(rnd(i, 2) * 0.3).toFixed(2)}s;--drop:${Math.round(140 + rnd(i, 3) * 200)}px`;
 const sparkle = (r: number) => `M0 ${-r} Q${r * 0.18} ${-r * 0.18} ${r} 0 Q${r * 0.18} ${r * 0.18} 0 ${r} Q${-r * 0.18} ${r * 0.18} ${-r} 0 Q${-r * 0.18} ${-r * 0.18} 0 ${-r} Z`;
 const cloudPath = 'M26 78 C10 78 4 62 16 54 C6 40 20 24 36 30 C38 12 62 6 72 20 C82 4 110 6 114 26 C130 20 146 34 138 50 C152 56 148 78 128 78 C110 82 96 76 84 80 C70 84 56 76 44 80 C38 81 30 80 26 78 Z';
 ---
@@ -37,21 +41,21 @@ const cloudPath = 'M26 78 C10 78 4 62 16 54 C6 40 20 24 36 30 C38 12 62 6 72 20 
 
     <!-- DAY -->
     <g class="phase day">
-      <g class="sun" transform="translate(1760 170)" filter="url(#sketch)">
+      <g class="swap" style={swap(101)}><g class="sun" transform="translate(1760 170)" filter="url(#sketch)">
         <g class="rays">
           {[0, 45, 90, 135, 180, 225, 270, 315].map((a, i) => <line x1="0" y1={-64 - (i % 2) * 3} x2="0" y2={-86 - (i % 3) * 4} transform={`rotate(${a + (i % 2 ? 4 : -3)})`} />)}
         </g>
         <circle r="46" class="sun-disc" />
-      </g>
+      </g></g>
       <g class="parallax" data-speed="0.175">
         {[0, 1080].map((dy) => (
           <g transform={`translate(0 ${dy})`}>
-            {clouds.map(([x, y, s, v]) => (
-              <g class="cloud" transform={`translate(${x} ${y}) scale(${s})`} filter="url(#sketch)">
+            {clouds.map(([x, y, s, v], i) => (
+              <g class="swap" style={swap(200 + i)}><g class="cloud" transform={`translate(${x} ${y}) scale(${s})`} filter="url(#sketch)">
                 <g class={`drift-${v}`}>
                   <path class="cloud-body" d={cloudPath} />
                 </g>
-              </g>
+              </g></g>
             ))}
           </g>
         ))}
@@ -60,14 +64,14 @@ const cloudPath = 'M26 78 C10 78 4 62 16 54 C6 40 20 24 36 30 C38 12 62 6 72 20 
 
     <!-- NIGHT -->
     <g class="phase night">
-      <g class="moon" transform="translate(1760 170)" filter="url(#sketch)"><circle r="44" class="moon-disc" mask="url(#moon-cut)" /></g>
+      <g class="swap" style={swap(301)}><g class="moon" transform="translate(1760 170)" filter="url(#sketch)"><circle r="44" class="moon-disc" mask="url(#moon-cut)" /></g></g>
       <g class="parallax" data-speed="0.18">
         {[0, 1080].map((dy) => (
           <g transform={`translate(0 ${dy})`}>
             {stars.map(([x, y, r, t], i) => (
-              <g transform={`translate(${x} ${y})`} filter="url(#sketch)">
+              <g class="swap" style={swap(400 + i)}><g transform={`translate(${x} ${y})`} filter="url(#sketch)">
                 <path class="star" d={sparkle(r * 1.7)} style={`animation-duration:${t * 2}s;animation-direction:${i % 2 ? 'reverse' : 'normal'}`} />
-              </g>
+              </g></g>
             ))}
           </g>
         ))}
@@ -98,11 +102,16 @@ const cloudPath = 'M26 78 C10 78 4 62 16 54 C6 40 20 24 36 30 C38 12 62 6 72 20 
   }
   :global([data-mode='dark']) .dino { filter: brightness(0.5) saturate(0.85); }
 
-  /* day/night swap: leaving slides down, arriving rises up */
-  .phase { transition: transform 0.9s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.9s; }
-  .night { transform: translateY(180px); opacity: 0; }
-  :global([data-mode='dark']) .night { transform: none; opacity: 1; }
-  :global([data-mode='dark']) .day { transform: translateY(180px); opacity: 0; }
+  /* day/night swap: every piece moves on its own (--dur/--delay/--drop set per item).
+     Leaving pieces sink first; arriving pieces wait (--after = slowest leaver) and then rise. */
+  .bg-scene { --after: 1.15s; }
+  .swap { transition-property: transform, opacity; transition-duration: var(--dur); transition-timing-function: cubic-bezier(0.45, 0, 0.2, 1); }
+  /* light mode: day arrives, night leaves */
+  .day .swap { transition-delay: calc(var(--delay) + var(--after)); }
+  .night .swap { transform: translateY(var(--drop)); opacity: 0; transition-delay: var(--delay); }
+  /* dark mode: night arrives, day leaves */
+  :global([data-mode='dark']) .night .swap { transform: none; opacity: 1; transition-delay: calc(var(--delay) + var(--after)); }
+  :global([data-mode='dark']) .day .swap { transform: translateY(var(--drop)); opacity: 0; transition-delay: var(--delay); }
 
   .parallax { will-change: transform; }
 
@@ -126,8 +135,8 @@ const cloudPath = 'M26 78 C10 78 4 62 16 54 C6 40 20 24 36 30 C38 12 62 6 72 20 
   @keyframes drift { 50% { transform: translateX(26px); } }
   @media (prefers-reduced-motion: reduce) {
     .rays, .drift-0, .drift-1, .star { animation: none; }
-    .phase { transition: opacity 0.3s; }
-    .night, :global([data-mode='dark']) .day { transform: none; }
+    .swap { transition: opacity 0.4s; }
+    .night .swap, :global([data-mode='dark']) .day .swap { transform: none; }
   }
 </style>
 

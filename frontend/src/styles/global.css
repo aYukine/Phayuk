@@ -390,6 +390,9 @@
   border-radius: 2px; background: var(--burst, #151515);
 }
 [data-mode='dark'] { --burst: #fff3a8; }
+.swipe-trail { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 9999; pointer-events: none; overflow: visible; }
+.swipe-trail path { fill: var(--chalk, #151515); }
+[data-mode='dark'] { --chalk: #efe9da; }
 
 .reveal {
   animation: reveal 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;

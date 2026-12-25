@@ -26,12 +26,12 @@
     },
     {
       "value": "3",
-      "label": "Shipped Projects",
+      "label": "Projects Built",
       "auto": "projects"
     },
     {
       "value": "5",
-      "label": "Countries Competed",
+      "label": "Countries Visited",
       "auto": "countries"
     }
   ],

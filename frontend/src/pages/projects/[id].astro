@@ -80,8 +80,8 @@ const jsonLd = {
                   )}
                 </div>
               ) : s.img ? (
-                <a href={s.img} target="_blank" class="group flex items-center justify-center overflow-hidden rounded-2xl bg-panel">
-                  <Img src={s.img} alt={`${project.title}: ${s.label}`} class="zoom-img max-h-[460px] w-full object-contain" sizes="(min-width: 768px) 640px, 100vw" />
+                <a href={s.img} target="_blank" class="ink-photo group flex items-center justify-center overflow-hidden bg-panel">
+                  <Img src={s.img} alt={`${project.title}: ${s.label}`} class="zoom-img block h-auto max-h-[460px] w-full object-contain" sizes="(min-width: 768px) 640px, 100vw" />
                 </a>
               ) : null}
             </div>

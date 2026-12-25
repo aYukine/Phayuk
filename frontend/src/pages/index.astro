@@ -9,7 +9,7 @@ import { site, projects, awards, blogs, featured, rich, stats } from '../lib/con
 import { iconFor } from '../lib/icons';
 
 const topProjects = featured(projects, 3);
-const topAwards = awards.slice(0, 4);
+const topAwards = featured(awards, 4); // ticked "Featured" in the admin, in admin order
 const [firstName, ...rest] = site.name.split(' ');
 /** Stat cards are buttons: pick their page, icon and colour from the label (admin can override the link). */
 function statMeta(s: { label: string; href?: string }, i: number) {

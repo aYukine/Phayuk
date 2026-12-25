@@ -95,7 +95,8 @@ const visible = <T extends { published?: boolean }>(items: T[]) => items.filter(
 
 export const site = siteJson as Site;
 export const projects = visible(projectsJson as Project[]);
-export const awards = visible(awardsJson as Award[]).sort((a, b) => Number(b.year || 0) - Number(a.year || 0));
+// Everything keeps the order set in the admin (drag with ↑/↓ there).
+export const awards = visible(awardsJson as Award[]);
 export const blogs = visible(blogsJson as Blog[]);
 
 /** Countries in the journal: the Country field, or the part after the last comma in the title. */

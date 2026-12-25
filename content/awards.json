@@ -51,7 +51,7 @@
     "description": "ITC02 won the national championship, then proceeded to the international competition in Vietnam with one semi-automated robot and one fully automated robot.",
     "image": "/awards/Robocon-National-2024/img/award.webp",
     "project": "",
-    "featured": false,
+    "featured": true,
     "published": true,
     "links": []
   },
@@ -65,7 +65,7 @@
     "description": "Project BlindSense helps blind people navigate their surroundings using AI and computer vision. The project was recognized for its innovative approach to assistive technology and its potential to improve the lives of visually impaired individuals in the ASEAN region.",
     "image": "/awards/AI-Ready-Asean-2025/img/award.webp",
     "project": "Blindsense",
-    "featured": true,
+    "featured": false,
     "published": true,
     "links": []
   },

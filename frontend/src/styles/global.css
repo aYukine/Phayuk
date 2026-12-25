@@ -288,6 +288,9 @@
 .btn-raised-amber { border-bottom-color: var(--amber-strong); }
 .stat-btn { border-bottom-color: color-mix(in oklab, var(--tone) 45%, transparent); }
 
+/* photo frames inside a card (build log): the frame carries the ink edge, the photo zooms inside it */
+.ink-photo { border: 2px solid var(--ink, #151515); border-radius: 0.75rem; }
+
 /* outlined boxes must not clip their own ink line */
 .card.overflow-hidden, .card-link.overflow-hidden { overflow: visible; }
 .art-clip { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }

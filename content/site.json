@@ -1,10 +1,10 @@
 {
   "name": "Pholl Chanphayuk",
   "brand": "PHAYUK",
-  "role": "Embedded Systems & Software Engineer",
+  "role": "Software & Robotics Engineer",
   "eyebrow": "Student & Engineer",
-  "headline": "Building things that actually matter.",
-  "bio": "Engineer working across **embedded systems**, **edge AI**, **IoT**, and **full stack** development. **Regional and Global award winner** in AI and robotics. Focused on building **things that actually matter**.",
+  "headline": "Your friendly neighborhood Engineer",
+  "bio": "Engineer working across **edge AI**, **robotics** and **full stack** development. **Regional and Global award winner** in AI and robotics. Focused on building **things that actually matter**.",
   "footerBlurb": "Building functional, intelligent hardware solutions. Always optimizing, tracking new tech milestones, and creating out in the open.",
   "location": "Phnom Penh, KH",
   "email": "phayuk@phayuk.com",
@@ -12,7 +12,6 @@
   "banner": "/blogs/china/img/6.webp",
   "resume": "/assets/resume.pdf",
   "skills": [
-    "Embedded Systems",
     "Edge AI",
     "Computer Vision",
     "IoT",
@@ -53,8 +52,8 @@
   "seo": {
     "siteUrl": "https://phayuk.com",
     "title": "Pholl Chanphayuk | Robotics & Software Engineer Portfolio",
-    "description": "Explore the engineering portfolio of Pholl Chanphayuk, featuring edge AI, robotics and embedded systems projects (BlindSense, Pestibot), achievements, and travel logs.",
-    "keywords": "Pholl Chanphayuk, Phayuk, robotics, embedded systems, edge AI, computer vision, engineering portfolio",
+    "description": "Explore the engineering portfolio of Pholl Chanphayuk, featuring edge AI, robotics and full-stack projects (Neovenir, BlindSense, Pestibot), achievements, and travel logs.",
+    "keywords": "Pholl Chanphayuk, Phayuk, robotics, edge AI, computer vision, applied AI, engineering portfolio",
     "ogImage": "/assets/me.webp"
   }
 }

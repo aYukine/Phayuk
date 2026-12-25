@@ -2,7 +2,7 @@
   {
     "id": "Neovenir",
     "title": "Neovenir",
-    "subtitle": "Neo is a Local LLM that control a physical body and slowly fine tune itself",
+    "subtitle": "Neo is a small language model that control a physical body and slowly **fine-tune** itself with its own lived experience. The goal of neo is **not about knowledge** and performing task but to live its own experience and to see if those experience slowly shape its **identity**.",
     "description": "",
     "category": "LLM · Lora · Robotic",
     "year": "2026",
@@ -27,6 +27,109 @@
         "desc": "The first hardware control, I used a basic Pan and Tilt robot with a camera attached to the top. It has 2 DoF allowing movement only up and down, left and right. The AI take time to make decision so it is very slow if it control it directly. morever, using number caused the AI to repeat the number a lot. So instead, I have a medium program where the AI say what it want to look and the medium program run a YOLO model to calculate where the nearest object of that is and correct itself to make the image be at the center",
         "img": "",
         "embed": "https://media.phayuk.com/projects/Neovenir/video/demo-head-look-i2-3.mp4"
+      },
+      {
+        "label": "The training loop of Neo",
+        "desc": "Inspired by how human experience in our daily life slowly shape who we are, I define Neo training loop as a way for him to grow based on his own experience",
+        "img": "/projects/Neovenir/img/screenshot-from-2026-12-25-22-41-20.webp"
+      },
+      {
+        "label": "My poster in LMS",
+        "desc": "I applied my research finding of how Neo slowly changes into LMS 2026 where I got best presentation award",
+        "img": "/projects/Neovenir/img/page-1.webp"
+      }
+    ]
+  },
+  {
+    "id": "Pestibot",
+    "title": "Pestibot",
+    "subtitle": "Autonomous agricultural navigation rover designed for scanning target crop environments.",
+    "description": "Pestibot uses **Computer vision** to detect pests on crops and spray pesticide only where it is needed, cutting chemical use and cost and help farmers avoid direct contact with chemical.",
+    "category": "Robotics · AgriTech",
+    "year": "2025",
+    "cover": "/projects/Pestibot/img/1.webp",
+    "featured": true,
+    "published": true,
+    "tags": [
+      "YOLO",
+      "Robotics",
+      "Agriculture"
+    ],
+    "links": [],
+    "steps": [
+      {
+        "label": "Pestibot",
+        "desc": "In my prototype, to make sure pestibot can navigate affectively, I used a lidar along with software path planning. As the robot walk, the spray on the side rotate to look at the pest directly, it recognize pest position by using object detection specifically YOLO architecture. It run on raspberry pi 5 which can process AI quite effectively at low power consumption.",
+        "img": "/projects/Pestibot/img/1.webp"
+      },
+      {
+        "label": "Huawei success",
+        "desc": "This project earned us the Huawei regional grand prize and global 3rd prize.",
+        "img": "/projects/Pestibot/img/4.webp"
+      },
+      {
+        "label": "AI vision",
+        "desc": "YOLO object detection used with printed pests images.",
+        "img": "/projects/Pestibot/img/2.webp"
+      },
+      {
+        "label": "First design",
+        "desc": "This is the first ever design featuring just the bare minimum concept. In this first version, I used a esp32 as a mean to communicate between my pc who was running the AI and controlling all the motor",
+        "img": "/projects/Pestibot/img/3.webp"
+      },
+      {
+        "label": "Hardware architecture",
+        "desc": "As I was still learning, one of the biggest challenge of this project was having so many part whose power requirement are different and whose surge can affect others. I split 2 group of power into 2 path, one through a buck converter which power the pi and another to control all 12v motor, this make sure they're all stable. I used a microcontroller to communicate with driver instead of directly from PI to have a layer just to be safe while also pi couldn't provide PWM while microcontroller could.",
+        "img": "/projects/Pestibot/img/pestibot-hardware.webp"
+      }
+    ]
+  },
+  {
+    "id": "KongVong",
+    "title": "KongVong",
+    "subtitle": "AI that reads and checks business documents for Cambodian SMEs. Runner-up, Turing Hackathon Cycle 11.",
+    "description": "KongVong reads **Khmer and English** documents, from PDFs or photos, and checks the information inside those file to cross check and perform operation based on **user's need**. we aim to accelerate manual document processes by using AI to speed up the work by automating the process of **extracting and comparing data**.",
+    "category": "Applied AI · Document AI",
+    "year": "2026",
+    "cover": "/projects/KongVong/img/ap-thumbnail.webp",
+    "featured": false,
+    "published": true,
+    "tags": [
+      "LLM",
+      "Document AI",
+      "Khmer",
+      "Hackathon"
+    ],
+    "links": [
+      {
+        "label": "Try Kongvong",
+        "url": "https://kongvong.com",
+        "display": "button"
+      }
+    ],
+    "steps": [
+      {
+        "label": "Kongvong Home",
+        "desc": "We have made 3 services to assist companies in their business processes. we use AI to analyze document, log information and do cross document verification",
+        "img": "/projects/KongVong/img/kv-home.webp"
+      },
+      {
+        "label": "KongVong AP",
+        "desc": "Our AP process is currently our most focused feature. We use AI to check multiple documents such as Purchase Order, Contract, Good recieved note, Invoice, Reciept. We allow companies to customize their own processes as different companies may have different process. In this picture, we show the list of all checked document. green show the rate of total match.",
+        "img": "/projects/KongVong/img/kv-ap.webp",
+        "embed": "",
+        "linkLabel": "Try kongvong AP",
+        "linkUrl": "https://kongvong.com/ap/documents"
+      },
+      {
+        "label": "Matching Document dashboard",
+        "desc": "Processed file are then ordered together so companies can easily check all their processes to see if any are missing, unfinished or has issues",
+        "img": "/projects/KongVong/img/kv-ap-matchings.webp"
+      },
+      {
+        "label": "Individual document data",
+        "desc": "Our data extraction pipeline uses OCR combined with LLM which allowed us to process wide range of document format while keeping result consistent",
+        "img": "/projects/KongVong/img/kv-document-data.webp"
       }
     ]
   },
@@ -34,7 +137,7 @@
     "id": "Blindsense",
     "title": "BlindSense System",
     "subtitle": "Real-time wearable vision processing pipeline utilizing edge AI and haptic feedback loops.",
-    "description": "BlindSense is a wearable belt that helps blind and visually impaired people navigate their surroundings. An onboard Raspberry Pi 5 runs YOLO segmentation to understand the walking path and obstacles, and translates what it sees into haptic feedback.",
+    "description": "BlindSense is a **wearable device** that helps blind and visually impaired people **navigate** their surroundings with **tactile** sensing. An onboard Raspberry Pi 5 runs YOLO segmentation to understand the walking path and obstacles, and translates what it sees into haptic feedback.",
     "category": "Edge AI · Assistive Tech",
     "year": "2025",
     "cover": "/projects/Blindsense/img/2.webp",
@@ -81,53 +184,14 @@
     ]
   },
   {
-    "id": "Pestibot",
-    "title": "Pestibot",
-    "subtitle": "Autonomous agricultural navigation rover designed for scanning target crop environments.",
-    "description": "Pestibot uses AI vision to detect pests on crops and spray pesticide only where it is needed, cutting chemical use and cost for Cambodian farmers.",
-    "category": "Robotics · AgriTech",
-    "year": "2025",
-    "cover": "/projects/Pestibot/img/1.webp",
-    "featured": true,
-    "published": true,
-    "tags": [
-      "YOLO",
-      "Robotics",
-      "Agriculture"
-    ],
-    "links": [],
-    "steps": [
-      {
-        "label": "Overview",
-        "desc": "This project uses AI to process and spray pesticides efficiently.",
-        "img": "/projects/Pestibot/img/1.webp"
-      },
-      {
-        "label": "AI vision",
-        "desc": "YOLO object detection used with fake pests.",
-        "img": "/projects/Pestibot/img/2.webp"
-      },
-      {
-        "label": "First design",
-        "desc": "This is the first ever design featuring just the bare minimum concept.",
-        "img": "/projects/Pestibot/img/3.webp"
-      },
-      {
-        "label": "Huawei success",
-        "desc": "This project earned us the Huawei regional grand prize and global 3rd prize.",
-        "img": "/projects/Pestibot/img/4.webp"
-      }
-    ]
-  },
-  {
     "id": "Reanot",
     "title": "Reanot ",
-    "subtitle": "Application for students and teachers to find each other built to handle many users with small infrastructure cost.",
-    "description": "Reanot connects students with teachers. Students can browse courses, find and contact teachers directly, or post a request when they can't find what they need.",
+    "subtitle": "Cambodian learning platform with virtual laboratory experiment and lesson assisting tool",
+    "description": "Reanot help students understand lesson that they learn by incoperating visualization and **Virtual Laboratory** experimentation. We summarise lesson into easily to understand summary with interactive **Visual**, Test after each **Lesson** and **Lab** session where they have to complete objectives designed to help them understand lesson intuitively.",
     "category": "Full Stack · Web",
-    "year": "2025",
-    "cover": "/projects/Reanot/img/1.webp",
-    "featured": true,
+    "year": "2026",
+    "cover": "/projects/Reanot/img/og-image.webp",
+    "featured": false,
     "published": true,
     "tags": [
       "Web App",
@@ -143,23 +207,25 @@
     "steps": [
       {
         "label": "Home page",
-        "desc": "Overview page of our website.",
-        "img": "/projects/Reanot/img/1.webp"
+        "desc": "Interactive homescreen as a warm introduction to our virtual science world",
+        "img": "/projects/Reanot/img/reanot-home.webp"
       },
       {
-        "label": "Course page",
-        "desc": "For students to find what they like.",
-        "img": "/projects/Reanot/img/2.webp"
+        "label": "Open Laboratory",
+        "desc": "Open Lab are generalized lab where there is no specific lesson task but user can use it to assist with their exercise with tool such as graphing and physic simulation. You can visit and try out 2 of our open lab without login",
+        "img": "/projects/Reanot/img/reanot-open-lab.webp",
+        "linkLabel": "Try",
+        "linkUrl": "https://reanot.com/labs"
       },
       {
-        "label": "Teacher page",
-        "desc": "You can even find and contact teachers directly.",
-        "img": "/projects/Reanot/img/3.webp"
+        "label": "Lesson Lab",
+        "desc": "Each lesson are designed to align with cambodian cirriculum. and each lesson include its own laboratory with task designed to help student understand the lesson",
+        "img": "/projects/Reanot/img/reanot-lesson-experiement.webp"
       },
       {
-        "label": "Request page",
-        "desc": "Don't see what you want? Post a request!",
-        "img": "/projects/Reanot/img/4.webp"
+        "label": "Interactive lesson",
+        "desc": "Lesson include explainantion along with visualization of what student is learning. student can interact with these visualization so they can further understand how the point of the lesson.",
+        "img": "/projects/Reanot/img/screenshot-from-2026-12-25-22-33-24.webp"
       }
     ]
   }

@@ -7,7 +7,7 @@ import { blogs } from '../../lib/content';
 ---
 
 <Layout title="Journal: Travel & Event Logs" description={`Travel logs and tech competition diaries: ${blogs.map((b) => b.title).join(', ')}.`}>
-  <PageBanner icon="plane" eyebrow="Journal" title="Travel & event logs" lead="A visual archive of competitions, field trips and the places in between." image={blogs[0]?.cover} />
+  <PageBanner icon="plane" eyebrow="Journal" title="Travel & event logs" lead="A visual archive of competitions, field trips and the places in between." />
   <section class="container-x mt-6">
     <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
       {blogs.map((b) => (
